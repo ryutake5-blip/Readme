@@ -497,9 +497,15 @@ function moraOf(s) {
   return m;
 }
 
-/* 辞書: 同じ場所の dict/ → CDN の順に試し、だめなら Intl.Segmenter で続ける */
-const DIC_PATHS = ['dict/', 'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/'];
-let dictAttempt = -1, dictTimer = 0;
+/* 辞書: 同じ場所の dict/(.dat.gz のまま、または .wasm を付けた名前)→ CDN の順に試し、
+   だめなら Intl.Segmenter で続ける。.wasm 名は .gz を配信できないホスト向け */
+const DIC_PATHS = [['dict/', ''], ['dict/', '.wasm'], ['https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/', '']];
+let dictAttempt = -1, dictTimer = 0, dictSuffix = '';
+const xhrOpen = XMLHttpRequest.prototype.open;
+XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+  if (dictSuffix && typeof url === 'string' && /\.dat\.gz$/.test(url) && !/^https?:/.test(url)) url += dictSuffix;
+  return xhrOpen.call(this, method, url, ...rest);
+};
 function setDict(s) {
   dictState = s;
   $('#dictLed').dataset.s = s;
@@ -511,7 +517,8 @@ function tryDict(i) {
   dictAttempt = i; clearTimeout(dictTimer);
   dictTimer = setTimeout(() => { if (dictAttempt === i && !KURO) tryDict(i + 1); }, 60000);
   try {
-    window.kuromoji.builder({ dicPath: DIC_PATHS[i] }).build((err, tk) => {
+    dictSuffix = DIC_PATHS[i][1];
+    window.kuromoji.builder({ dicPath: DIC_PATHS[i][0] }).build((err, tk) => {
       if (dictAttempt !== i || KURO) return;
       if (err || !tk) { tryDict(i + 1); return; }
       clearTimeout(dictTimer);

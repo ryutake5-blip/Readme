@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>切り貼り機</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=IBM+Plex+Mono:wght@400;500&family=Shippori+Mincho:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* layout: 見出しの帯 → 机(左に原稿、右に作業台と詩の紙) → 保存した詩の束。リソグラフの青とピンクの二色刷り */
+:root{
+  --paper:#e8ecf2; --sheet:#fbfcfe; --ink:#1b2142; --muted:#596282; --rule:#c5ccdb;
+  --pink:#d42a66; --pink-ink:#ffffff; --blue:#2c52cc; --strip:#ffffff; --strip-edge:#d5dbe7;
+  --redact:#1b2142; --field:#f3f5f9;
+  --shadow:0 1px 0 rgba(27,33,66,.05), 0 14px 30px -18px rgba(27,33,66,.45);
+  --f-display:'Dela Gothic One','Zen Kaku Gothic New','Hiragino Sans',sans-serif;
+  --f-ui:'Zen Kaku Gothic New','Hiragino Sans','Noto Sans JP',system-ui,sans-serif;
+  --f-poem:'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#11142a; --sheet:#191d38; --ink:#e6e8f4; --muted:#9aa1c4; --rule:#2f355a;
+  --pink:#ff5a98; --pink-ink:#1a0b14; --blue:#86a0ff; --strip:#232849; --strip-edge:#363d68;
+  --redact:#e6e8f4; --field:#151933;
+  --shadow:0 1px 0 rgba(0,0,0,.3), 0 18px 34px -18px rgba(0,0,0,.8);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#11142a; --sheet:#191d38; --ink:#e6e8f4; --muted:#9aa1c4; --rule:#2f355a;
+  --pink:#ff5a98; --pink-ink:#1a0b14; --blue:#86a0ff; --strip:#232849; --strip-edge:#363d68;
+  --redact:#e6e8f4; --field:#151933;
+  --shadow:0 1px 0 rgba(0,0,0,.3), 0 18px 34px -18px rgba(0,0,0,.8);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.label{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+/* header */
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 24px;padding-bottom:20px;border-bottom:2px solid var(--ink);margin-bottom:24px}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(40px,7vw,68px);line-height:1;margin:0;letter-spacing:.02em;position:relative}
+h1 .cut{display:inline-block;transform:translateY(-.06em) rotate(-3deg);color:var(--pink)}
+h1 .paste{display:inline-block;transform:translateY(.04em) rotate(2deg)}
+.tagline{display:flex;flex-direction:column;gap:2px;padding-bottom:6px;min-width:0}
+.tagline p{margin:0;color:var(--muted);font-size:14px}
+
+/* desk */
+.desk{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+@media (max-width:900px){.desk{grid-template-columns:minmax(0,1fr)}}
+.panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h2{font-family:var(--f-ui);font-weight:700;font-size:15px;margin:0;letter-spacing:.04em}
+
+.tabs{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:2px;gap:2px;flex-wrap:wrap}
+.tabs button{border:0;background:transparent;padding:5px 14px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.tabs button:hover:not([aria-selected="true"]){background:color-mix(in srgb,var(--ink) 10%,transparent)}
+
+.src-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,input[type=text]{background:var(--field);border:1px solid var(--rule);border-radius:6px;padding:6px 8px;font-size:13px;min-width:0}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--ink);background:transparent;border-radius:6px;padding:5px 12px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.btn.ghost{border-color:var(--rule)}
+textarea#src{width:100%;min-height:340px;resize:vertical;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:16px 18px;font-family:var(--f-poem);font-size:15px;line-height:1.9;
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(1.9em - 1px),color-mix(in srgb,var(--blue) 14%,transparent) calc(1.9em - 1px),color-mix(in srgb,var(--blue) 14%,transparent) 1.9em);
+  background-attachment:local;background-position:0 16px}
+textarea#src.drag{outline:2px dashed var(--pink);outline-offset:3px}
+.counter{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);margin:0}
+
+/* workbench */
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1.5px solid var(--ink);border-radius:8px;overflow:hidden}
+.modes button{border:0;border-left:1.5px solid var(--ink);background:transparent;padding:10px 6px 9px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:0;min-width:0}
+.modes button:first-child{border-left:0}
+.modes button b{font-weight:700;font-size:14px;white-space:nowrap}
+.modes button span{font-family:var(--f-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.modes button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.modes button[aria-selected="true"] span{color:color-mix(in srgb,var(--paper) 70%,transparent)}
+@media (max-width:520px){.modes{grid-template-columns:repeat(2,minmax(0,1fr))}.modes button:nth-child(3){border-left:0}.modes button:nth-child(n+3){border-top:1.5px solid var(--ink)}}
+.mode-desc{margin:0;font-size:13.5px;color:var(--muted);max-width:62ch}
+
+.params{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px 22px;padding:16px 0 4px;border-top:1px solid var(--rule)}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:12.5px;font-weight:500}
+.field-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.field output{font-size:12px;color:var(--blue)}
+.field-check{flex-direction:row;align-items:center;gap:8px;align-self:end;padding-bottom:4px}
+input[type=range]{width:100%;accent-color:var(--blue)}
+input[type=checkbox]{accent-color:var(--blue);width:16px;height:16px;margin:0}
+
+.go-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.go{background:var(--pink);color:var(--pink-ink);border:0;border-radius:8px;padding:12px 26px;font-family:var(--f-display);font-size:18px;letter-spacing:.06em;cursor:pointer;box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.go:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.go:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.stats{font-size:12px;color:var(--muted)}
+kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--rule);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--sheet)}
+
+/* the poem sheet */
+.sheet{background:var(--sheet);box-shadow:var(--shadow);border-radius:3px;padding:26px clamp(18px,4vw,40px) 18px;position:relative;margin-top:6px}
+.sheet::before{content:"";position:absolute;top:-9px;left:50%;width:84px;height:20px;transform:translateX(-50%) rotate(-2deg);background:color-mix(in srgb,var(--pink) 32%,transparent);border-radius:2px}
+.sheet-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.poem-title{font-family:var(--f-poem);font-weight:600;font-size:22px;margin:0;cursor:pointer;text-wrap:balance}
+.poem-title:hover{color:var(--pink)}
+.poem{display:flex;flex-direction:column;gap:6px;min-height:180px}
+.line{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:center}
+.line.fresh{animation:drop .42s cubic-bezier(.2,.8,.3,1.2) both;animation-delay:var(--d,0ms)}
+@keyframes drop{from{opacity:0;transform:translateY(-8px) rotate(-1deg)}to{opacity:1;transform:none}}
+.pin{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--rule);background:transparent;cursor:pointer;padding:0;display:grid;place-items:center;opacity:.55;transition:opacity .15s}
+.pin::after{content:"";width:8px;height:8px;border-radius:50%;background:transparent}
+.line:hover .pin,.pin:focus-visible{opacity:1}
+.line.pinned .pin{opacity:1;border-color:var(--blue)}
+.line.pinned .pin::after{background:var(--blue)}
+.line-text{font-family:var(--f-poem);font-size:clamp(17px,2.3vw,20px);line-height:1.75;overflow-wrap:anywhere;min-width:0}
+.line.pinned .line-text{color:var(--blue)}
+.strips{display:flex;flex-wrap:wrap;gap:6px 6px;padding-block:3px}
+.strip{display:inline-block;background:var(--strip);border:1px solid var(--strip-edge);padding:1px 9px 2px;transform:rotate(var(--r,0deg));box-shadow:0 1px 2px rgba(0,0,0,.08);
+  clip-path:polygon(0 4%,3% 0,40% 6%,72% 0,100% 5%,98% 52%,100% 96%,61% 100%,28% 94%,0 100%,2% 48%)}
+.line.pinned .strip{border-color:color-mix(in srgb,var(--blue) 45%,transparent)}
+.empty{color:var(--muted);font-size:14px;align-self:center;margin:auto;text-align:center;max-width:40ch}
+.sheet-tools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;padding-top:12px;border-top:1px dashed var(--rule)}
+.sheet-tools .group{display:flex;gap:8px;flex-wrap:wrap}
+
+/* blackout page */
+.bo-page{font-family:var(--f-poem);font-size:16px;line-height:2.15;white-space:pre-wrap;overflow-wrap:anywhere}
+.bo-page .w{cursor:pointer;border-radius:1px;transition:background .15s,color .15s;padding:0 1px}
+.bo-page .x,.bo-page .w:not(.k){background:var(--redact);color:var(--redact)}
+.bo-page .w:not(.k):hover{background:color-mix(in srgb,var(--redact) 70%,transparent)}
+.bo-page .w.k{background:color-mix(in srgb,var(--pink) 16%,transparent);color:var(--ink);font-weight:600}
+.bo-result{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}
+.bo-result .line-text{display:block}
+
+/* notes */
+.notes{margin-top:48px}
+.notes-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:18px;flex-wrap:wrap}
+.notes-head h2{font-family:var(--f-display);font-weight:400;font-size:24px}
+.note-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.note{background:var(--sheet);border:1px solid var(--rule);border-radius:3px;padding:16px 18px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.note h3{margin:0;font-family:var(--f-poem);font-size:17px;font-weight:600}
+.note pre{margin:0;font-family:var(--f-poem);font-size:15px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.note .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:8px;border-top:1px dashed var(--rule);font-size:11px;color:var(--muted)}
+.note .foot div{display:flex;gap:4px}
+.linkbtn{background:none;border:0;padding:2px 6px;cursor:pointer;font-size:12px;color:var(--blue);border-radius:4px}
+.linkbtn:hover{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.notes-empty{color:var(--muted);font-size:14px;margin:0}
+
+footer{margin-top:56px;font-size:12px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,calc(100% + 40px));visibility:hidden;background:var(--ink);color:var(--paper);padding:9px 10px 9px 16px;border-radius:8px;font-size:13px;display:flex;gap:12px;align-items:center;transition:transform .25s,visibility .25s;z-index:20;max-width:calc(100% - 32px)}
+.toast.show{transform:translate(-50%,0);visibility:visible}
+.toast button{background:transparent;border:1px solid color-mix(in srgb,var(--paper) 40%,transparent);color:var(--paper);border-radius:5px;padding:2px 10px;cursor:pointer;font-size:12px}
+.toast button[hidden]{display:none}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="cut">切り</span><span class="paste">貼り</span>機</h1>
+    <div class="tagline">
+      <span class="label">Kiribari-ki · cut-up / fold-in / markov / blackout</span>
+      <p>手もとの文章を切って、折って、確率で編みなおす詩作の道具。</p>
+    </div>
+  </header>
+
+  <main class="desk">
+    <!-- 原稿 -->
+    <section class="panel" aria-labelledby="src-h">
+      <div class="panel-head">
+        <h2 id="src-h">原稿</h2>
+        <div class="tabs" role="tablist" aria-label="原稿の切り替え">
+          <button type="button" role="tab" id="tab-A" aria-selected="true" data-tab="A">原稿 A</button>
+          <button type="button" role="tab" id="tab-B" aria-selected="false" data-tab="B">原稿 B</button>
+        </div>
+      </div>
+      <div class="src-tools">
+        <select id="preset" aria-label="見本の原稿を読み込む">
+          <option value="">見本を読み込む…</option>
+          <option value="kotenn">古典の冒頭(方丈記・枕草子・平家物語)</option>
+          <option value="kenji">宮沢賢治「雨ニモマケズ」</option>
+          <option value="whitman">Whitman, Song of Myself</option>
+        </select>
+        <label class="btn ghost" for="file">.txt を開く</label>
+        <input type="file" id="file" accept=".txt,.md,text/plain" hidden>
+        <button type="button" class="btn ghost" id="clear">消す</button>
+      </div>
+      <textarea id="src" spellcheck="false" aria-label="原稿の本文"></textarea>
+      <div class="counter mono"><span id="count"></span><span id="role"></span></div>
+      <p class="hint">好きな文章を貼りつけるか、テキストファイルをここに落としてください。原稿はこのブラウザにだけ保存されます。</p>
+    </section>
+
+    <!-- 作業台 -->
+    <section class="panel" aria-labelledby="bench-h">
+      <h2 id="bench-h" class="label" style="font-weight:400">作業台</h2>
+      <div class="modes" role="tablist" aria-label="方法">
+        <button type="button" role="tab" data-mode="cutup"><b>カットアップ</b><span>cut-up</span></button>
+        <button type="button" role="tab" data-mode="foldin"><b>フォールドイン</b><span>fold-in</span></button>
+        <button type="button" role="tab" data-mode="markov"><b>マルコフ連鎖</b><span>markov</span></button>
+        <button type="button" role="tab" data-mode="blackout"><b>墨消し</b><span>blackout</span></button>
+      </div>
+      <p class="mode-desc" id="modeDesc"></p>
+      <div class="params" id="params"></div>
+      <div class="go-row">
+        <button type="button" class="go" id="go">詩をつくる</button>
+        <span class="stats mono" id="stats"></span>
+      </div>
+
+      <article class="sheet" aria-live="polite">
+        <div class="sheet-head">
+          <h3 class="poem-title" id="poemTitle" title="クリックで題を付けなおす"></h3>
+          <span class="label" id="poemMeta"></span>
+        </div>
+        <div class="poem" id="poem"></div>
+        <div class="sheet-tools">
+          <span class="hint" id="sheetHint">行の左の丸を押すと、その行を固定して残りだけ作りなおせます。<kbd>Ctrl</kbd>+<kbd>Enter</kbd> でも生成。</span>
+          <div class="group">
+            <button type="button" class="btn ghost" id="stripToggle" aria-pressed="true">紙片を表示</button>
+            <button type="button" class="btn ghost" id="copy">コピー</button>
+            <button type="button" class="btn" id="save">ノートに保存</button>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <section class="notes" aria-labelledby="notes-h">
+    <div class="notes-head">
+      <h2 id="notes-h">ノート</h2>
+      <span class="label" id="notesCount"></span>
+    </div>
+    <div class="note-grid" id="notes"></div>
+  </section>
+
+  <footer>
+    <span>見本の原稿はいずれもパブリックドメインの作品です。</span>
+    <span class="mono">Intl.Segmenter による分かち書き</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastUndo" hidden>元に戻す</button></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- 見本の原稿 ---------- */
+const PRESETS = {
+  kotenn: `ゆく河の流れは絶えずして、しかももとの水にあらず。よどみに浮かぶうたかたは、かつ消えかつ結びて、久しくとどまりたるためしなし。世の中にある人とすみかと、またかくのごとし。たましきの都のうちに、棟を並べ、甍を争へる、高き、いやしき、人のすまひは、世々を経て尽きせぬものなれど、これをまことかと尋ぬれば、昔ありし家はまれなり。或は去年焼けて今年作れり。或は大家ほろびて小家となる。住む人もこれに同じ。所も変らず、人も多かれど、いにしへ見し人は、二三十人が中に、わづかにひとりふたりなり。朝に死に、夕に生まるるならひ、ただ水の泡にぞ似たりける。
+
+春はあけぼの。やうやう白くなりゆく山ぎは、すこしあかりて、紫だちたる雲のほそくたなびきたる。
+夏は夜。月のころはさらなり、やみもなほ、蛍の多く飛びちがひたる。また、ただ一つ二つなど、ほのかにうち光りて行くもをかし。雨など降るもをかし。
+秋は夕暮れ。夕日のさして山の端いと近うなりたるに、烏の寝どころへ行くとて、三つ四つ、二つ三つなど飛びいそぐさへあはれなり。まいて雁などのつらねたるが、いと小さく見ゆるはいとをかし。日入りはてて、風の音、虫の音など、はたいふべきにあらず。
+冬はつとめて。雪の降りたるはいふべきにもあらず、霜のいと白きも、またさらでもいと寒きに、火など急ぎおこして、炭もて渡るもいとつきづきし。昼になりて、ぬるくゆるびもていけば、火桶の火も白き灰がちになりてわろし。
+
+祇園精舎の鐘の声、諸行無常の響きあり。沙羅双樹の花の色、盛者必衰の理をあらはす。おごれる人も久しからず、ただ春の夜の夢のごとし。たけき者もつひには滅びぬ、ひとへに風の前の塵に同じ。`,
+  kenji: `雨ニモマケズ
+風ニモマケズ
+雪ニモ夏ノ暑サニモマケヌ
+丈夫ナカラダヲモチ
+慾ハナク
+決シテ瞋ラズ
+イツモシヅカニワラッテヰル
+一日ニ玄米四合ト
+味噌ト少シノ野菜ヲタベ
+アラユルコトヲ
+ジブンヲカンジョウニ入レズニ
+ヨクミキキシワカリ
+ソシテワスレズ
+野原ノ松ノ林ノ蔭ノ
+小サナ萱ブキノ小屋ニヰテ
+東ニ病気ノコドモアレバ
+行ッテ看病シテヤリ
+西ニツカレタ母アレバ
+行ッテソノ稲ノ束ヲ負ヒ
+南ニ死ニサウナ人アレバ
+行ッテコハガラナクテモイヽトイヒ
+北ニケンクヮヤソショウガアレバ
+ツマラナイカラヤメロトイヒ
+ヒドリノトキハナミダヲナガシ
+サムサノナツハオロオロアルキ
+ミンナニデクノボートヨバレ
+ホメラレモセズ
+クニモサレズ
+サウイフモノニ
+ワタシハナリタイ`,
+  whitman: `I celebrate myself, and sing myself,
+And what I assume you shall assume,
+For every atom belonging to me as good belongs to you.
+I loafe and invite my soul,
+I lean and loafe at my ease observing a spear of summer grass.
+My tongue, every atom of my blood, form'd from this soil, this air,
+Born here of parents born here from parents the same, and their parents the same,
+I, now thirty-seven years old in perfect health begin,
+Hoping to cease not till death.
+Houses and rooms are full of perfumes, the shelves are crowded with perfumes,
+I breathe the fragrance myself and know it and like it,
+The distillation would intoxicate me also, but I shall not let it.
+The atmosphere is not a perfume, it has no taste of the distillation, it is odorless,
+It is for my mouth forever, I am in love with it,
+I will go to the bank by the wood and become undisguised and naked,
+I am mad for it to be in contact with me.`
+};
+
+/* ---------- 小道具 ---------- */
+const $ = s => document.querySelector(s);
+const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+/* ---------- 分かち書き ---------- */
+const SEG = (() => { try { return new Intl.Segmenter('ja', { granularity: 'word' }); } catch (e) { return null; } })();
+function tokenize(text) {
+  if (SEG) return Array.from(SEG.segment(text), s => ({ t: s.segment, w: !!s.isWordLike }));
+  return (text.match(/[A-Za-z0-9'’]+|\s+|[぀-ゟ]+|[゠-ヿ]+|[一-鿿]+|./gu) || [])
+    .map(t => ({ t, w: /[\p{L}\p{N}]/u.test(t) }));
+}
+const isLatin = s => (s.match(/[A-Za-z]/g) || []).length > (s.match(/[぀-ヿ一-鿿]/g) || []).length;
+const SENT_END = /[。．！？!?\n]/;
+function sentences(text) {
+  return text.replace(/\r/g, '').replace(/([。．！？!?]+[」』]?|\.(?=\s|$))/g, '$1\n')
+    .split(/\n+/).map(s => s.trim()).filter(Boolean);
+}
+function smartJoin(parts, sep) {
+  let out = '';
+  for (const p of parts) {
+    if (!p) continue;
+    if (out) {
+      if (sep) out += sep;
+      else if (/[A-Za-z0-9,;:.!?'’")]$/.test(out) && /^[A-Za-z0-9"'(]/.test(p)) out += ' ';
+    }
+    out += p;
+  }
+  return out;
+}
+const tidy = s => s.replace(/^[、。，．,.;；:：!！?？」』）)\s]+/, '').replace(/[、。，．,.;；:：!！?？「『（(\s]+$/, '');
+
+/* ---------- 方法ごとの設定 ---------- */
+const MODES = {
+  cutup:   'ブライオン・ガイシンとW・S・バロウズが広めた方法です。原稿を紙片に切り分け、混ぜて、並べなおします。',
+  foldin:  'バロウズのフォールドイン。2枚の原稿を縦に折って重ね、Aの行の前半とBの行の後半をつなぎます。',
+  markov:  '原稿の中で「どの語の次にどの語が来たか」を数え、その確率をたどって新しい行を書きます。次数を上げるほど原文に近づきます。',
+  blackout:'原稿の1ページをほとんど墨で塗りつぶし、残った語を詩として読みます。語を押すと、消す・残すを切り替えられます。'
+};
+const SCHEMA = {
+  cutup: [
+    { k: 'unit', type: 'select', label: '切る単位', opts: [['phrase', '句(読点で切る)'], ['word', '語'], ['scissors', 'はさみ(固定長)']] },
+    { k: 'k', type: 'range', label: 'はさみの幅', min: 2, max: 14, unit: '字/語', show: p => p.unit === 'scissors' },
+    { k: 'lines', type: 'range', label: '行数', min: 2, max: 16 },
+    { k: 'minU', type: 'range', label: '1行の紙片(最少)', min: 1, max: 6 },
+    { k: 'maxU', type: 'range', label: '1行の紙片(最多)', min: 1, max: 8 },
+    { k: 'sep', type: 'select', label: '紙片のつなぎ', opts: [['auto', '自動'], ['none', '詰める'], ['space', '空ける']] },
+    { k: 'mixB', type: 'check', label: '原稿Bの紙片も混ぜる' }
+  ],
+  foldin: [
+    { k: 'lines', type: 'range', label: '行数', min: 2, max: 16 },
+    { k: 'cut', type: 'range', label: '折り目の位置', min: 20, max: 80, step: 5, unit: '%' },
+    { k: 'shuffle', type: 'check', label: '行をばらばらに選ぶ' }
+  ],
+  markov: [
+    { k: 'level', type: 'select', label: '数える単位', opts: [['word', '語'], ['char', '文字']] },
+    { k: 'order', type: 'range', label: '次数(覚える長さ)', min: 1, max: 4 },
+    { k: 'lines', type: 'range', label: '行数', min: 2, max: 12 },
+    { k: 'minLen', type: 'range', label: '1行の長さ(最短)', min: 2, max: 12 },
+    { k: 'maxLen', type: 'range', label: '1行の長さ(最長)', min: 4, max: 30 },
+    { k: 'seed', type: 'text', label: '書き出しの語', placeholder: '例: 春' },
+    { k: 'avoidCopy', type: 'check', label: '原文の丸写しを避ける' },
+    { k: 'mixB', type: 'check', label: '原稿Bも学習させる' }
+  ],
+  blackout: [
+    { k: 'page', type: 'range', label: 'ページの長さ', min: 60, max: 400, step: 20, unit: '語' },
+    { k: 'keep', type: 'range', label: '残す割合', min: 4, max: 40, unit: '%' }
+  ]
+};
+const DEFAULTS = {
+  cutup: { unit: 'phrase', k: 5, lines: 6, minU: 2, maxU: 3, sep: 'auto', mixB: true },
+  foldin: { lines: 6, cut: 50, shuffle: true },
+  markov: { level: 'word', order: 2, lines: 5, minLen: 4, maxLen: 14, seed: '', avoidCopy: true, mixB: false },
+  blackout: { page: 160, keep: 14 }
+};
+const MODE_NAME = { cutup: 'カットアップ', foldin: 'フォールドイン', markov: 'マルコフ連鎖', blackout: '墨消し' };
+
+/* ---------- 状態 ---------- */
+const savedParams = store.get('kiribari.params', {});
+const S = {
+  mode: store.get('kiribari.mode', 'cutup'),
+  tab: 'A',
+  src: store.get('kiribari.src', { A: PRESETS.kotenn, B: PRESETS.kenji }),
+  params: Object.fromEntries(Object.keys(DEFAULTS).map(m => [m, { ...DEFAULTS[m], ...(savedParams[m] || {}) }])),
+  lines: [],
+  title: '',
+  madeWith: '',
+  strips: store.get('kiribari.strips', true),
+  bo: null,
+  notes: store.get('kiribari.notes', [])
+};
+if (!MODES[S.mode]) S.mode = 'cutup';
+const saveParams = () => store.set('kiribari.params', S.params);
+const saveSrc = () => store.set('kiribari.src', S.src);
+
+/* ---------- カットアップ ---------- */
+function cutUnits(text, unit, k) {
+  if (unit === 'phrase') return text.split(/[、。，．,.;；:：!！?？\n「」『』（）()—]+/).map(s => s.trim()).filter(Boolean);
+  if (unit === 'word') return tokenize(text).filter(x => x.w).map(x => x.t);
+  const out = [];
+  if (isLatin(text)) {
+    const ws = text.split(/\s+/).filter(Boolean);
+    for (let i = 0; i < ws.length; i += k) out.push(ws.slice(i, i + k).join(' '));
+  } else {
+    const cs = Array.from(text.replace(/\s+/g, ''));
+    for (let i = 0; i < cs.length; i += k) out.push(cs.slice(i, i + k).join(''));
+  }
+  return out;
+}
+function cutupFactory(p) {
+  let text = S.src.A;
+  if (p.mixB && S.src.B.trim()) text += '\n' + S.src.B;
+  let units = cutUnits(text, p.unit, p.k);
+  if (p.unit !== 'scissors') units = units.map(tidy).filter(Boolean);
+  if (!units.length) throw new Error('原稿Aが空です。左の欄に文章を入れてください。');
+  const lat = isLatin(text);
+  const sep = p.sep === 'auto' ? (p.unit === 'phrase' ? 'space' : 'none') : p.sep;
+  const sepStr = sep === 'space' ? (lat ? ' ' : '　') : '';
+  const lo = Math.min(p.minU, p.maxU), hi = Math.max(p.minU, p.maxU);
+  let pool = [];
+  return () => {
+    const n = lo + rnd(hi - lo + 1), u = [];
+    for (let i = 0; i < n; i++) { if (!pool.length) pool = shuffle(units); u.push(pool.pop()); }
+    return { units: u, text: smartJoin(u, sepStr) };
+  };
+}
+
+/* ---------- フォールドイン ---------- */
+function splitAt(s, frac) {
+  const toks = tokenize(s), target = s.length * frac;
+  let pos = 0, best = -1, bestD = Infinity;
+  for (let i = 0; i < toks.length; i++) {
+    if (i > 0) { const d = Math.abs(pos - target); if (d < bestD) { bestD = d; best = pos; } }
+    pos += toks[i].t.length;
+  }
+  if (best <= 0) best = Math.max(1, Math.round(target));
+  return [s.slice(0, best), s.slice(best)];
+}
+function foldinFactory(p) {
+  const A = sentences(S.src.A);
+  let B = sentences(S.src.B);
+  if (!A.length) throw new Error('原稿Aが空です。左の欄に文章を入れてください。');
+  if (!B.length) { B = A; toast('原稿Bが空なので、原稿Aを自分自身と折り重ねました。'); }
+  let ia = rnd(A.length), ib = rnd(B.length);
+  const f = p.cut / 100;
+  return () => {
+    let a, b;
+    if (p.shuffle) { a = pick(A); b = pick(B); for (let t = 0; t < 5 && a === b && B.length > 1; t++) b = pick(B); }
+    else { a = A[ia++ % A.length]; b = B[ib++ % B.length]; }
+    const L = tidy(splitAt(a, f)[0]), R = tidy(splitAt(b, f)[1]);
+    const units = [L, R].filter(Boolean);
+    return { units, text: smartJoin(units, '') };
+  };
+}
+
+/* ---------- マルコフ連鎖 ---------- */
+const BOS = '\u0002', EOS = '\u0003', J = '\u0001';
+let chainCache = { key: '', chain: null };
+function markovSource(p) { return p.mixB && S.src.B.trim() ? S.src.A + '\n' + S.src.B : S.src.A; }
+function buildChain(text, order, level) {
+  const key = order + '|' + level + '|' + text;
+  if (chainCache.key === key) return chainCache.chain;
+  const map = new Map(), vocab = new Set();
+  for (const s of sentences(text)) {
+    const toks = level === 'char'
+      ? Array.from(s.replace(/\s+/g, ' '))
+      : tokenize(s).filter(x => !/^\s+$/.test(x.t)).map(x => x.t);
+    if (!toks.length) continue;
+    toks.forEach(t => vocab.add(t));
+    const seq = [...Array(order).fill(BOS), ...toks, EOS];
+    for (let i = order; i < seq.length; i++) {
+      const k = seq.slice(i - order, i).join(J);
+      let arr = map.get(k); if (!arr) map.set(k, arr = []);
+      arr.push(seq[i]);
+    }
+  }
+  let branch = 0;
+  map.forEach(arr => { branch += new Set(arr).size; });
+  const chain = { map, order, level, vocab: vocab.size, states: map.size, branch: map.size ? branch / map.size : 0, flat: text.replace(/\s+/g, '') };
+  chainCache = { key, chain };
+  return chain;
+}
+function markovFactory(p) {
+  const text = markovSource(p);
+  if (!text.trim()) throw new Error('原稿Aが空です。左の欄に文章を入れてください。');
+  const c = buildChain(text, p.order, p.level);
+  const lo = Math.min(p.minLen, p.maxLen), hi = Math.max(p.minLen, p.maxLen);
+  const join = toks => c.level === 'char' ? toks.join('') : smartJoin(toks, '');
+  let seedStarts = null;
+  if (p.seed.trim()) {
+    const seed = p.seed.trim();
+    seedStarts = [...c.map.keys()].filter(k => k.split(J).filter(t => t !== BOS).join('').endsWith(seed));
+    if (!seedStarts.length) { toast(`「${seed}」は原稿に見つからないので、書き出しは自由にしました。`); seedStarts = null; }
+  }
+  let first = true;
+  return () => {
+    let fallback = null;
+    for (let tries = 0; tries < 60; tries++) {
+      let state = Array(c.order).fill(BOS), out = [];
+      if (first && seedStarts) { state = pick(seedStarts).split(J); out = state.filter(t => t !== BOS); }
+      while (out.length < hi) {
+        const arr = c.map.get(state.join(J));
+        if (!arr) break;
+        const nxt = pick(arr);
+        if (nxt === EOS) break;
+        out.push(nxt);
+        state = [...state.slice(1), nxt];
+      }
+      const line = tidy(join(out));
+      if (!line) continue;
+      const okLen = out.length >= lo;
+      const copied = c.flat.includes(line.replace(/\s+/g, ''));
+      if (okLen && (!p.avoidCopy || !copied)) { first = false; return { units: [line], text: line }; }
+      if (!fallback || (okLen && !fallback.okLen) || (!copied && fallback.copied)) fallback = { line, okLen, copied };
+    }
+    first = false;
+    return { units: [fallback ? fallback.line : '……'], text: fallback ? fallback.line : '……' };
+  };
+}
+
+/* ---------- 墨消し ---------- */
+function newBlackout(p) {
+  const toks = tokenize(S.src.A);
+  if (!toks.some(t => t.w)) throw new Error('原稿Aが空です。左の欄に文章を入れてください。');
+  let wordCount = 0, start = 0, end = toks.length;
+  const starts = [0];
+  toks.forEach((t, i) => { if (i > 0 && SENT_END.test(toks[i - 1].t)) starts.push(i); });
+  const totalWords = toks.filter(t => t.w).length;
+  if (totalWords > p.page) {
+    const usable = starts.filter(i => toks.slice(i).filter(t => t.w).length >= p.page * 0.7);
+    start = pick(usable.length ? usable : [0]);
+    for (end = start; end < toks.length; end++) { if (toks[end].w && ++wordCount > p.page) break; }
+    while (end < toks.length && !SENT_END.test(toks[end - 1].t)) end++;   // 文の終わりまで伸ばす
+  }
+  const page = toks.slice(start, end).map(t => ({ ...t, keep: false }));
+  while (page.length && /^\s+$/.test(page[0].t)) page.shift();
+  const idx = page.map((t, i) => t.w ? i : -1).filter(i => i >= 0);
+  const rate = p.keep / 100;
+  for (let i = 0; i < idx.length;) {
+    if (Math.random() < rate / 1.8) { const run = 1 + rnd(3); for (let r = 0; r < run && i < idx.length; r++, i++) page[idx[i]].keep = true; i++; }
+    else i++;
+  }
+  let kept = page.filter(t => t.keep).length;
+  while (kept < Math.min(3, idx.length)) { const t = page[pick(idx)]; if (!t.keep) { t.keep = true; kept++; } }
+  S.bo = { tokens: page, lat: isLatin(S.src.A) };
+}
+function blackoutLines() {
+  if (!S.bo) return [];
+  const lines = []; let cur = [], run = [];
+  const flushRun = () => { if (run.length) { cur.push(smartJoin(run, '')); run = []; } };
+  const flushLine = () => { flushRun(); if (cur.length) { lines.push(cur.join(S.bo.lat ? ' ' : '　')); cur = []; } };
+  for (const t of S.bo.tokens) {
+    if (t.keep) run.push(t.t); else if (t.w) flushRun();
+    if (SENT_END.test(t.t)) flushLine();
+  }
+  flushLine();
+  return lines;
+}
+
+/* ---------- 題 ---------- */
+function makeTitle(text) {
+  const lat = isLatin(text);
+  const words = tokenize(text).filter(t => t.w && (lat ? t.t.length >= 4 : Array.from(t.t).length >= 2)).map(t => t.t);
+  if (!words.length) return '無題';
+  return lat ? pick(words).replace(/^./, c => c.toUpperCase()) : '「' + pick(words) + '」';
+}
+
+/* ---------- 生成 ---------- */
+const FACTORY = { cutup: cutupFactory, foldin: foldinFactory, markov: markovFactory };
+function generate() {
+  const p = S.params[S.mode];
+  try {
+    if (S.mode === 'blackout') {
+      newBlackout(p);
+      S.boTitle = makeTitle(blackoutLines().join('\n'));
+    } else {
+      const make = FACTORY[S.mode](p);
+      const next = [];
+      for (let i = 0; i < p.lines; i++) {
+        const old = S.lines[i];
+        if (old && old.pinned) { next.push({ ...old, fresh: false }); continue; }
+        const ln = make();
+        ln.rots = ln.units.map(() => +(Math.random() * 3.2 - 1.6).toFixed(2));
+        ln.fresh = true;
+        next.push(ln);
+      }
+      S.lines.slice(p.lines).forEach(l => { if (l.pinned) next.push({ ...l, fresh: false }); });  // 行数を減らしても固定行は残す
+      S.lines = next;
+      S.title = makeTitle(next.map(l => l.text).join('\n'));
+      S.madeWith = S.mode;
+    }
+    S.error = '';
+  } catch (e) {
+    S.error = e.message;
+  }
+  renderSheet();
+}
+
+/* ---------- 描画 ---------- */
+function renderMode() {
+  document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-selected', b.dataset.mode === S.mode));
+  $('#modeDesc').textContent = MODES[S.mode];
+  renderParams();
+  renderSheet();
+}
+function renderParams() {
+  const box = $('#params'); box.innerHTML = '';
+  const p = S.params[S.mode];
+  for (const f of SCHEMA[S.mode]) {
+    if (f.show && !f.show(p)) continue;
+    const id = `p-${S.mode}-${f.k}`;
+    const wrap = el('div', 'field field-' + f.type);
+    const lab = el('label'); lab.htmlFor = id; lab.textContent = f.label;
+    if (f.type === 'range') {
+      const head = el('div', 'field-head'), out = el('output', 'mono'), inp = el('input');
+      out.textContent = p[f.k] + (f.unit || '');
+      Object.assign(inp, { type: 'range', id, min: f.min, max: f.max, step: f.step || 1, value: p[f.k] });
+      inp.addEventListener('input', () => { p[f.k] = +inp.value; out.textContent = inp.value + (f.unit || ''); saveParams(); updateStats(); });
+      head.append(lab, out); wrap.append(head, inp);
+    } else if (f.type === 'select') {
+      const sel = el('select'); sel.id = id;
+      f.opts.forEach(([v, t]) => { const o = el('option'); o.value = v; o.textContent = t; sel.append(o); });
+      sel.value = p[f.k];
+      sel.addEventListener('change', () => { p[f.k] = sel.value; saveParams(); renderParams(); document.getElementById(id)?.focus(); });
+      wrap.append(lab, sel);
+    } else if (f.type === 'check') {
+      const inp = el('input'); Object.assign(inp, { type: 'checkbox', id, checked: !!p[f.k] });
+      inp.addEventListener('change', () => { p[f.k] = inp.checked; saveParams(); updateStats(); });
+      wrap.append(inp, lab);
+    } else {
+      const inp = el('input'); Object.assign(inp, { type: 'text', id, value: p[f.k], placeholder: f.placeholder || '' });
+      inp.addEventListener('input', () => { p[f.k] = inp.value; saveParams(); });
+      wrap.append(lab, inp);
+    }
+    box.append(wrap);
+  }
+  updateStats();
+}
+function fmt(n) { return n.toLocaleString('ja-JP'); }
+function updateStats() {
+  const p = S.params[S.mode], st = $('#stats');
+  try {
+    if (S.mode === 'cutup') {
+      let text = S.src.A; if (p.mixB && S.src.B.trim()) text += '\n' + S.src.B;
+      st.textContent = `紙片 ${fmt(cutUnits(text, p.unit, p.k).length)} 枚`;
+    } else if (S.mode === 'foldin') {
+      st.textContent = `A ${fmt(sentences(S.src.A).length)} 行 × B ${fmt(sentences(S.src.B).length)} 行`;
+    } else if (S.mode === 'markov') {
+      const c = buildChain(markovSource(p), p.order, p.level);
+      st.textContent = `語彙 ${fmt(c.vocab)} · 状態 ${fmt(c.states)} · 平均分岐 ${c.branch.toFixed(2)}`;
+    } else {
+      st.textContent = `原稿 ${fmt(tokenize(S.src.A).filter(t => t.w).length)} 語`;
+    }
+  } catch (e) { st.textContent = ''; }
+}
+function renderSheet() {
+  const poem = $('#poem'); poem.innerHTML = '';
+  const isBo = S.mode === 'blackout';
+  $('#stripToggle').hidden = isBo;
+  $('#stripToggle').setAttribute('aria-pressed', S.strips);
+  $('#stripToggle').textContent = S.strips ? '紙片を表示' : '文として表示';
+  $('#sheetHint').innerHTML = isBo
+    ? '墨の下の語を押すと残す語に、残した語を押すと墨に戻ります。<kbd>Ctrl</kbd>+<kbd>Enter</kbd> で別のページ。'
+    : '行の左の丸を押すと、その行を固定して残りだけ作りなおせます。<kbd>Ctrl</kbd>+<kbd>Enter</kbd> でも生成。';
+  if (S.error) {
+    const e = el('p', 'empty'); e.textContent = S.error; poem.append(e);
+    $('#poemTitle').textContent = ''; $('#poemMeta').textContent = '';
+    return;
+  }
+  if (isBo) return renderBlackout(poem);
+  $('#poemTitle').textContent = S.title;
+  $('#poemMeta').textContent = S.lines.length ? `${MODE_NAME[S.madeWith] || ''} · ${S.lines.length}行` : '';
+  if (!S.lines.length) { const e = el('p', 'empty'); e.textContent = '「詩をつくる」を押してください。'; poem.append(e); return; }
+  S.lines.forEach((ln, i) => {
+    const row = el('div', 'line' + (ln.pinned ? ' pinned' : '') + (ln.fresh ? ' fresh' : ''));
+    row.style.setProperty('--d', i * 55 + 'ms');
+    const pin = el('button', 'pin'); pin.type = 'button';
+    pin.setAttribute('aria-pressed', !!ln.pinned);
+    pin.setAttribute('aria-label', (ln.pinned ? '固定を外す: ' : 'この行を固定: ') + ln.text);
+    pin.title = ln.pinned ? '固定を外す' : 'この行を固定';
+    pin.addEventListener('click', () => { ln.pinned = !ln.pinned; S.lines.forEach(l => l.fresh = false); renderSheet(); });
+    const body = el('div', 'line-text');
+    if (S.strips && ln.units.length > 1) {
+      body.classList.add('strips');
+      ln.units.forEach((u, j) => { const s = el('span', 'strip'); s.textContent = u; s.style.setProperty('--r', (ln.rots?.[j] || 0) + 'deg'); body.append(s); });
+    } else body.textContent = ln.text;
+    row.append(pin, body);
+    poem.append(row);
+  });
+}
+function renderBlackout(poem) {
+  if (!S.bo) { try { newBlackout(S.params.blackout); S.boTitle = makeTitle(blackoutLines().join('\n')); } catch (e) { const x = el('p', 'empty'); x.textContent = e.message; poem.append(x); return; } }
+  $('#poemTitle').textContent = S.boTitle || '無題';
+  const page = el('div', 'bo-page');
+  S.bo.tokens.forEach(t => {
+    if (/^\s+$/.test(t.t)) { page.append(t.t); return; }
+    const s = el('span', t.w ? 'w' + (t.keep ? ' k' : '') : 'x');
+    s.textContent = t.t;
+    if (t.w) s.addEventListener('click', () => { t.keep = !t.keep; s.classList.toggle('k', t.keep); renderBoResult(); });
+    page.append(s);
+  });
+  const res = el('div', 'bo-result'); res.id = 'boResult';
+  poem.append(page, res);
+  renderBoResult();
+}
+function renderBoResult() {
+  const res = $('#boResult'); if (!res) return;
+  res.innerHTML = '';
+  const lines = blackoutLines();
+  $('#poemMeta').textContent = `墨消し · 残した語 ${S.bo.tokens.filter(t => t.keep).length}`;
+  const lab = el('div', 'label'); lab.textContent = '残った詩'; res.append(lab);
+  if (!lines.length) { const e = el('p', 'empty'); e.textContent = '残す語を押して選んでください。'; res.append(e); return; }
+  lines.forEach(l => { const d = el('div', 'line-text'); d.textContent = l; res.append(d); });
+}
+function currentPoem() {
+  if (S.mode === 'blackout') { const lines = blackoutLines(); return lines.length ? { title: S.boTitle || '無題', text: lines.join('\n'), mode: 'blackout' } : null; }
+  return S.lines.length ? { title: S.title, text: S.lines.map(l => l.text).join('\n'), mode: S.madeWith } : null;
+}
+
+/* ---------- 原稿 ---------- */
+function renderSrc() {
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab));
+  $('#src').value = S.src[S.tab];
+  updateCount();
+}
+function updateCount() {
+  const t = S.src[S.tab];
+  $('#count').textContent = `${fmt(Array.from(t.replace(/\s/g, '')).length)} 字 · ${fmt(sentences(t).length)} 文`;
+  $('#role').textContent = S.tab === 'A' ? 'すべての方法で使う原稿' : 'フォールドインの相手・混ぜる素材';
+}
+function setSrc(text, msg) {
+  const prev = S.src[S.tab], tab = S.tab;
+  S.src[tab] = text; saveSrc(); renderSrc(); updateStats(); S.bo = null;
+  if (msg) toast(msg, () => { S.src[tab] = prev; saveSrc(); renderSrc(); updateStats(); S.bo = null; });
+}
+function loadFile(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => setSrc(String(r.result), `${file.name} を原稿${S.tab}に読み込みました。`);
+  r.onerror = () => toast('ファイルを読めませんでした。UTF-8 のテキストファイルか確かめてください。');
+  r.readAsText(file);
+}
+
+/* ---------- ノート ---------- */
+function renderNotes() {
+  const box = $('#notes'); box.innerHTML = '';
+  $('#notesCount').textContent = S.notes.length ? `${S.notes.length} 篇` : '';
+  if (!S.notes.length) { const p = el('p', 'notes-empty'); p.textContent = '気に入った詩は「ノートに保存」で、ここに残せます。このブラウザに保存されます。'; box.append(p); return; }
+  S.notes.forEach(n => {
+    const card = el('article', 'note');
+    const h = el('h3'); h.textContent = n.title;
+    const pre = el('pre'); pre.textContent = n.text;
+    const foot = el('div', 'foot');
+    const meta = el('span', 'mono'); meta.textContent = `${MODE_NAME[n.mode] || ''} · ${new Date(n.at).toLocaleDateString('ja-JP')}`;
+    const acts = el('div');
+    const cp = el('button', 'linkbtn'); cp.type = 'button'; cp.textContent = 'コピー'; cp.addEventListener('click', () => copyText(n.title + '\n\n' + n.text));
+    const del = el('button', 'linkbtn'); del.type = 'button'; del.textContent = '削除';
+    del.addEventListener('click', () => {
+      const i = S.notes.indexOf(n); S.notes.splice(i, 1); store.set('kiribari.notes', S.notes); renderNotes();
+      toast('ノートから削除しました。', () => { S.notes.splice(i, 0, n); store.set('kiribari.notes', S.notes); renderNotes(); });
+    });
+    acts.append(cp, del); foot.append(meta, acts);
+    card.append(h, pre, foot); box.append(card);
+  });
+}
+
+/* ---------- コピーと通知 ---------- */
+function copyText(text) {
+  const fallback = () => {
+    const ta = el('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    toast(ok ? 'コピーしました。' : 'コピーできませんでした。テキストを選んでコピーしてください。');
+  };
+  try { navigator.clipboard.writeText(text).then(() => toast('コピーしました。'), fallback); } catch (e) { fallback(); }
+}
+let toastTimer;
+function toast(msg, undo) {
+  $('#toastMsg').textContent = msg;
+  const u = $('#toastUndo');
+  u.hidden = !undo;
+  u.onclick = () => { if (undo) undo(); $('#toast').classList.remove('show'); };
+  $('#toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('#toast').classList.remove('show'), undo ? 6000 : 2600);
+}
+
+/* ---------- イベント ---------- */
+document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => {
+  S.mode = b.dataset.mode; store.set('kiribari.mode', S.mode); S.error = '';
+  S.lines.forEach(l => l.fresh = false);
+  renderMode();
+}));
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.tab; renderSrc(); }));
+$('#src').addEventListener('input', e => { S.src[S.tab] = e.target.value; saveSrc(); updateCount(); updateStats(); S.bo = null; });
+$('#preset').addEventListener('change', e => {
+  const v = e.target.value; if (!v) return;
+  setSrc(PRESETS[v], `見本を原稿${S.tab}に読み込みました。`);
+  e.target.value = '';
+});
+$('#clear').addEventListener('click', () => setSrc('', `原稿${S.tab}を消しました。`));
+$('#file').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
+const srcEl = $('#src');
+srcEl.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); srcEl.classList.add('drag'); } });
+srcEl.addEventListener('dragleave', () => srcEl.classList.remove('drag'));
+srcEl.addEventListener('drop', e => { if (e.dataTransfer.files.length) { e.preventDefault(); srcEl.classList.remove('drag'); loadFile(e.dataTransfer.files[0]); } });
+$('#go').addEventListener('click', generate);
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); generate(); } });
+$('#poemTitle').addEventListener('click', () => {
+  const p = currentPoem(); if (!p) return;
+  const t = makeTitle(p.text);
+  if (S.mode === 'blackout') S.boTitle = t; else S.title = t;
+  $('#poemTitle').textContent = t;
+});
+$('#stripToggle').addEventListener('click', () => { S.strips = !S.strips; store.set('kiribari.strips', S.strips); S.lines.forEach(l => l.fresh = false); renderSheet(); });
+$('#copy').addEventListener('click', () => { const p = currentPoem(); if (p) copyText(p.title + '\n\n' + p.text); else toast('まだ詩がありません。'); });
+$('#save').addEventListener('click', () => {
+  const p = currentPoem(); if (!p) { toast('まだ詩がありません。'); return; }
+  S.notes.unshift({ id: Date.now(), at: Date.now(), ...p });
+  store.set('kiribari.notes', S.notes); renderNotes();
+  toast('ノートに保存しました。');
+});
+
+/* ---------- 起動 ---------- */
+renderSrc();
+renderNotes();
+renderMode();
+if (S.mode !== 'blackout') generate();
+})();
+</script>
+</body>
+</html>

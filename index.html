@@ -6,34 +6,34 @@
 <title>VERSYNTH</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* layout: 上にざらついた写真のような帯、その下は白地に灰色の小さなナビ、大きな日時、中央に紙片のコラージュとしての詩、
-   その下に仕様書きのような説明と四角い枠のボタン。紙片だけに色(黄緑・薄黄・黒)を使う。意図して1つの見た目に固定 */
+/* layout: 白い台紙に切り抜き文字のロゴ、小さな目次、通し番号、中央に色紙を貼ったコラージュとしての詩、
+   その下に短い内訳と、同じ色紙でできたボタン。色は紙片だけ(黄緑・薄黄・白・黒)。意図して1つの見た目に固定 */
 :root{
   color-scheme:light;
   --bg:#ffffff; --ink:#111111; --gray:#6b6b6b; --line:#d8d8d8;
   --lime:#9fe870; --cream:#f8efc2; --paper:#fbfbf7; --redact:#111111;
   --f:"Helvetica Neue",Helvetica,Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",Georgia,serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,"Osaka-Mono",monospace;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
 button,select,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:1px solid var(--ink);outline-offset:3px}
 
-/* ざらついた帯 */
-.band{height:150px;margin-top:calc(-1 * env(safe-area-inset-top,0px));border-bottom:4px solid var(--ink);position:relative;overflow:hidden;
-  background:radial-gradient(ellipse 60% 120% at 22% 40%,#d9d2e6 0,#6d6593 28%,transparent 60%),radial-gradient(ellipse 50% 140% at 78% 50%,#e7cfa4 0,#b48f63 30%,transparent 65%),linear-gradient(90deg,#2c2a4a,#4b4368 45%,#a58a6a 70%,#d8bf98);
-  filter:saturate(.9)}
-.band::after{content:"";position:absolute;inset:0;opacity:.55;mix-blend-mode:overlay;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.band span{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:12px;color:rgba(255,255,255,.85);font-size:11px;letter-spacing:.2em;text-transform:uppercase;z-index:1}
 
 .wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 80px}
-nav{display:flex;justify-content:space-between;align-items:center;padding:30px 0 0}
-nav button{background:none;border:0;padding:0;cursor:pointer;color:var(--gray);font-size:17px;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:12px}
-nav button:hover{color:var(--ink)}
-.burger{display:inline-flex;flex-direction:column;gap:4px}
-.burger i{display:block;width:18px;height:2.5px;background:var(--ink)}
-.clock{text-align:center;font-size:clamp(24px,6vw,34px);font-weight:400;margin:52px 0 46px;font-variant-numeric:tabular-nums;letter-spacing:.01em;white-space:pre}
+/* 切り抜き文字のロゴと目次 */
+.logo{display:flex;justify-content:center;flex-wrap:wrap;gap:3px;margin:56px 0 18px;font-size:30px;line-height:1}
+.logo span{display:inline-block;padding:5px 7px 6px;box-shadow:0 1px 2px rgba(0,0,0,.2);transform:rotate(var(--r))}
+.logo .a{background:var(--lime);font-family:var(--serif);font-weight:700}
+.logo .b{background:var(--cream);font-family:var(--mono)}
+.logo .c{background:var(--ink);color:var(--bg);font-family:var(--f);font-weight:700}
+.logo .d{background:var(--paper);font-family:var(--serif);font-style:italic}
+.toc{display:flex;justify-content:center;gap:6px 18px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;color:var(--gray);margin:0 0 54px}
+.toc button{background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit}
+.toc button:hover{color:var(--ink);text-decoration:underline}
+.issue{text-align:center;font-family:var(--mono);font-size:12px;color:var(--gray);margin:0 0 26px;letter-spacing:.04em}
 
 /* 詩のコラージュ */
 #screen{min-width:0}
@@ -44,7 +44,7 @@ nav button:hover{color:var(--ink)}
 .line:hover .hold{border-color:var(--gray)}
 .line.held .hold{background:var(--ink);border-color:var(--ink)}
 .tag{display:none}
-.line-text{font-size:17px;line-height:1.7;overflow-wrap:anywhere;min-width:0;text-align:center}
+.line-text{font-family:var(--serif);font-size:17px;line-height:1.7;overflow-wrap:anywhere;min-width:0;text-align:center}
 .raw .line-text{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 #screen.vertical .raw .line-text{flex-wrap:wrap}
 .strip{display:inline-block;padding:3px 10px 4px;background:var(--paper);transform:rotate(var(--r,0deg));box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.04)}
@@ -59,22 +59,24 @@ nav button:hover{color:var(--ink)}
 .mora.off{color:#c0392b}
 .empty{color:var(--gray);margin:auto;writing-mode:horizontal-tb}
 
-.spec{text-align:center;margin:44px 0 0}
-.poem-title{font-size:26px;font-weight:400;margin:0 0 14px;letter-spacing:.04em;cursor:pointer}
-.spec p{margin:4px 0;font-size:17px}
+.spec{text-align:center;margin:40px 0 0}
+.poem-title{font-family:var(--serif);font-size:22px;font-weight:400;margin:0 0 10px;cursor:pointer}
+.spec p{margin:2px 0;font-size:13px;color:var(--gray);font-family:var(--mono)}
 .spec .note{font-style:italic}
 .spec .legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--gray);margin-top:10px}
 .spec .legend i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
-.status{text-align:center;font-size:24px;letter-spacing:.06em;margin:44px 0 6px;text-transform:uppercase}
-.acts{display:flex;flex-direction:column;align-items:center;gap:12px;margin:20px 0 70px}
-.box{background:var(--bg);border:2px solid var(--ink);padding:10px 0;width:min(280px,100%);font-size:19px;letter-spacing:.02em;cursor:pointer;border-radius:0}
-.box:hover{background:var(--ink);color:var(--bg)}
-.box.sub{border-width:1px;font-size:16px;padding:7px 0}
+.acts{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:34px 0 70px}
+.slipbtn{border:0;padding:8px 18px 9px;cursor:pointer;font-family:var(--serif);font-size:16px;box-shadow:0 1px 3px rgba(0,0,0,.22);transform:rotate(var(--r,0deg));transition:transform .12s}
+.slipbtn:hover{transform:rotate(0deg) translateY(-2px)}
+.slipbtn:active{transform:translateY(1px);box-shadow:0 0 1px rgba(0,0,0,.3)}
+#go{background:var(--lime);--r:-1.5deg;font-size:18px}
+#save{background:var(--cream);--r:1deg}
+#copy{background:var(--paper);--r:-.6deg}
 
 /* 設定 */
 details{border-top:1px solid var(--line)}
 details:last-of-type{border-bottom:1px solid var(--line)}
-summary{cursor:pointer;list-style:none;text-align:center;padding:16px 0;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:var(--gray)}
+summary{cursor:pointer;list-style:none;text-align:center;padding:14px 0;font-family:var(--mono);font-size:13px;letter-spacing:.06em;color:var(--gray)}
 summary::-webkit-details-marker{display:none}
 summary:hover,details[open] summary{color:var(--ink)}
 .inner{padding:4px 0 28px}
@@ -128,15 +130,18 @@ footer{margin-top:60px;text-align:center;font-size:11px;color:var(--gray);letter
 </style>
 </head>
 <body>
-<div class="band" aria-hidden="true"><span>versynth · poems from cut paper</span></div>
 <div class="wrap">
 
-<nav>
-  <button type="button" id="navSrc" aria-controls="d-src">原稿 <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
+<h1 class="logo" aria-label="VERSYNTH">
+  <span class="a" style="--r:-3deg">V</span><span class="b" style="--r:2deg">E</span><span class="c" style="--r:-1deg">R</span><span class="d" style="--r:3deg">S</span><span class="a" style="--r:-2deg">Y</span><span class="b" style="--r:1.5deg">N</span><span class="d" style="--r:-2.5deg">T</span><span class="c" style="--r:2deg">H</span>
+</h1>
+<div class="toc">
+  <button type="button" id="navSrc" aria-controls="d-src">原稿</button>
+  <button type="button" id="navCtl" aria-controls="d-ctl">つまみ</button>
   <button type="button" id="navMem" aria-controls="d-mem">とっておいた詩 <span id="memCount">0</span></button>
-</nav>
-
-<div class="clock" id="clock"></div>
+  <button type="button" id="navHelp" aria-controls="d-help">使い方</button>
+</div>
+<p class="issue" id="issue"></p>
 
 <div id="screen" aria-live="polite">
   <div class="poem" id="poem"></div>
@@ -145,7 +150,6 @@ footer{margin-top:60px;text-align:center;font-size:11px;color:var(--gray);letter
 <div class="spec">
   <h2 class="poem-title" id="poemTitle" title="押すと題が変わります"></h2>
   <div id="poemMeta"></div>
-  <p class="note">題を押すと、題が変わります。</p>
   <div class="legend" aria-label="紙の色の見かた">
     <span><i style="background:var(--lime)"></i>カットアップ</span>
     <span><i style="background:var(--cream)"></i>フォールドイン・墨消し</span>
@@ -153,11 +157,10 @@ footer{margin-top:60px;text-align:center;font-size:11px;color:var(--gray);letter
   </div>
 </div>
 
-<div class="status" id="status">ONE OF ONE</div>
 <div class="acts">
-  <button type="button" class="box" id="go">もう一度</button>
-  <button type="button" class="box sub" id="save">とっておく</button>
-  <button type="button" class="box sub" id="copy">コピー</button>
+  <button type="button" class="slipbtn" id="go">もう一度</button>
+  <button type="button" class="slipbtn" id="save">とっておく</button>
+  <button type="button" class="slipbtn" id="copy">コピー</button>
 </div>
 
 <details id="d-src">
@@ -253,14 +256,14 @@ footer{margin-top:60px;text-align:center;font-size:11px;color:var(--gray);letter
   <summary>使い方</summary>
   <div class="inner">
   <p class="desc">原稿を切ったり、折ったり、確率でつなぎなおしたりして詩をつくります。<br>
-  行の左の丸を押すと、その行は次も残ります。<br>
+  行の左の丸を押すと、その行は次も残ります。題を押すと、題が変わります。<br>
   下線つきの斜体は、N+7 で置き換わった語です。黒い部分や語を押すと、墨消しを手で直せます。<br>
   Ctrl+Enter でもう一度。原稿と設定は、このブラウザにだけ保存されます。</p>
   <p class="desc" id="dictMsg"></p>
   </div>
 </details>
 
-<footer>VERSYNTH · 読み辞書は IPADIC から · 見本はパブリックドメイン</footer>
+<footer>versynth · 読み辞書は IPADIC から · 見本はパブリックドメイン</footer>
 </div>
 
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastUndo" hidden>戻す</button></div>
@@ -767,6 +770,9 @@ function generate() {
   if (!next.length) S.error = '行を作れませんでした。原稿を増やすか、別のオシレーターを上げてください。';
   S.lines = next;
   S.title = makeTitle();
+  S.count = store.get('versynth.count', 0) + 1; store.set('versynth.count', S.count);
+  const chars = n => fmt(Array.from(n.replace(/\s/g, '')).length);
+  $('#issue').textContent = `No. ${String(S.count).padStart(4, '0')} — 原稿A ${chars(S.src.A)}字${S.src.B.trim() ? ` · 原稿B ${chars(S.src.B)}字` : ''} から`;
   if (G.note) toast(G.note);
   renderPoem();
   new Set(next.filter(l => l.fresh).map(l => l.eng)).forEach(flashLed);
@@ -798,7 +804,6 @@ function renderPoem() {
   parts.forEach(t => { const p = el('p'); p.textContent = t; meta.append(p); });
   const form = { free: '自由律', haiku: '俳句 5·7·5', tanka: '短歌 5·7·5·7·7' }[P().form.type];
   const p2 = el('p'); p2.textContent = `${form} · ${S.lines.length}行`; meta.append(p2);
-  $('#status').textContent = S.lines.some(l => l.held) ? 'HELD ' + S.lines.filter(l => l.held).length : 'ONE OF ONE';
   $('#screen').classList.toggle('raw', P().view.raw === 'on');
   S.lines.forEach((ln, i) => poem.append(renderLine(ln, i)));
   if (P().view.dir === 'v') poem.scrollLeft = poem.scrollWidth;
@@ -809,8 +814,7 @@ function renderLine(ln, i) {
   const hold = el('button', 'hold'); hold.type = 'button'; 
   const holdLabel = () => { hold.setAttribute('aria-pressed', !!ln.held); hold.title = ln.held ? '残すのをやめる' : 'この行を次も残す'; hold.setAttribute('aria-label', hold.title); };
   holdLabel();
-  hold.addEventListener('click', () => { ln.held = !ln.held; row.classList.toggle('held', ln.held); holdLabel();
-    const n = S.lines.filter(l => l.held).length; $('#status').textContent = n ? 'HELD ' + n : 'ONE OF ONE'; });
+  hold.addEventListener('click', () => { ln.held = !ln.held; row.classList.toggle('held', ln.held); holdLabel(); });
   const tag = el('span', 'tag'); tag.textContent = ENG_MARK[ln.eng]; tag.title = ENG_NAME[ln.eng];
   const body = el('div', 'line-text');
   const raw = P().view.raw === 'on';
@@ -1012,14 +1016,10 @@ renderNotes();
 refreshControls();
 generate();
 setDict();
-function tick() {
-  const d = new Date(), z = n => String(n).padStart(2, '0');
-  const h = d.getHours() % 12 || 12;
-  $('#clock').textContent = `${z(d.getMonth() + 1)}.${z(d.getDate())}.${z(d.getFullYear() % 100)}  ${h}:${z(d.getMinutes())}  ${d.getHours() < 12 ? 'AM' : 'PM'}`;
-}
-tick(); setInterval(tick, 10000);
 const openTo = id => { const d = document.getElementById(id); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-$('#navSrc').addEventListener('click', () => { $('#d-ctl').open = true; openTo('d-src'); });
+$('#navSrc').addEventListener('click', () => openTo('d-src'));
+$('#navCtl').addEventListener('click', () => openTo('d-ctl'));
+$('#navHelp').addEventListener('click', () => openTo('d-help'));
 $('#navMem').addEventListener('click', () => openTo('d-mem'));
 })();
 </script>

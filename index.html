@@ -6,267 +6,249 @@
 <title>VERSYNTH</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* layout: 白い台紙に切り抜き文字のロゴ、小さな目次、通し番号、中央に色紙を貼ったコラージュとしての詩、
-   その下に短い内訳と、同じ色紙でできたボタン。色は紙片だけ(黄緑・薄黄・白・黒)。意図して1つの見た目に固定 */
+/* layout: 基板のシルク印刷。モノクロ・等幅。上に信号の流れ図、その下に原稿と出力、さらに全モジュールのパラメータを畳まずに並べる。
+   各モジュールには U1, U2… の部品番号と、内部のパラメータ名(mix.cut など)をそのまま印字する */
 :root{
-  color-scheme:light;
-  --bg:#ffffff; --ink:#111111; --gray:#6b6b6b; --line:#d8d8d8;
-  --lime:#9fe870; --cream:#f8efc2; --paper:#fbfbf7; --redact:#111111;
-  --f:"Helvetica Neue",Helvetica,Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
-  --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",Georgia,serif;
-  --mono:ui-monospace,"SFMono-Regular",Menlo,"Osaka-Mono",monospace;
+  --bg:#ffffff; --ink:#000000; --mid:#6f6f6f; --rule:#000000; --hair:#cfcfcf; --fill:#f2f2f2;
+  --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Menlo,Consolas,"Osaka-Mono","MS Gothic",monospace;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif;
 }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#000000; --ink:#ffffff; --mid:#8c8c8c; --rule:#ffffff; --hair:#3a3a3a; --fill:#141414; color-scheme:dark; } }
+:root[data-theme="dark"]{ --bg:#000000; --ink:#ffffff; --mid:#8c8c8c; --rule:#ffffff; --hair:#3a3a3a; --fill:#141414; color-scheme:dark; }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:12.5px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 48px}
 button,select,input,textarea{font:inherit;color:inherit}
-:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
+:focus-visible{outline:1px dashed var(--ink);outline-offset:2px}
+.mid{color:var(--mid)}
 
+/* ヘッダ */
+.hdr{display:flex;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:14px}
+.hdr h1{font-size:12.5px;font-weight:700;margin:0;letter-spacing:.08em}
+.hdr .kv{display:flex;gap:4px 16px;flex-wrap:wrap;color:var(--mid)}
+.hdr .kv b{color:var(--ink);font-weight:400}
 
-.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 80px}
-/* 切り抜き文字のロゴと目次 */
-.logo{display:flex;justify-content:center;flex-wrap:wrap;gap:3px;margin:56px 0 18px;font-size:30px;line-height:1}
-.logo span{display:inline-block;padding:5px 7px 6px;box-shadow:0 1px 2px rgba(0,0,0,.2);transform:rotate(var(--r))}
-.logo .a{background:var(--lime);font-family:var(--serif);font-weight:700}
-.logo .b{background:var(--cream);font-family:var(--mono)}
-.logo .c{background:var(--ink);color:var(--bg);font-family:var(--f);font-weight:700}
-.logo .d{background:var(--paper);font-family:var(--serif);font-style:italic}
-.toc{display:flex;justify-content:center;gap:6px 18px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;color:var(--gray);margin:0 0 54px}
-.toc button{background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit}
-.toc button:hover{color:var(--ink);text-decoration:underline}
-.issue{text-align:center;font-family:var(--mono);font-size:12px;color:var(--gray);margin:0 0 26px;letter-spacing:.04em}
+/* 信号の流れ図 */
+.flow{border:1px solid var(--rule);padding:10px 12px;margin:0 0 14px;overflow-x:auto}
+.flow pre{margin:0;font:inherit;line-height:1.45;white-space:pre}
+.flow .on{font-weight:700}
+.flow .off{color:var(--mid)}
 
-/* 詩のコラージュ */
-#screen{min-width:0}
-.poem{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:220px;padding:6px 0}
-#screen.vertical .poem{writing-mode:vertical-rl;height:420px;min-height:0;overflow-x:auto;overflow-y:hidden;align-items:center;gap:10px}
-.line{display:flex;gap:8px;align-items:center;max-width:100%}
-.hold{flex:none;width:12px;height:12px;border-radius:50%;border:1px solid var(--line);background:none;padding:0;cursor:pointer}
-.line:hover .hold{border-color:var(--gray)}
-.line.held .hold{background:var(--ink);border-color:var(--ink)}
-.tag{display:none}
-.line-text{font-family:var(--serif);font-size:17px;line-height:1.7;overflow-wrap:anywhere;min-width:0;text-align:center}
-.raw .line-text{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-#screen.vertical .raw .line-text{flex-wrap:wrap}
-.strip{display:inline-block;padding:3px 10px 4px;background:var(--paper);transform:rotate(var(--r,0deg));box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.04)}
-.e-cut .strip{background:var(--lime)}
-.e-fold .strip{background:var(--cream)}
-.e-mk .strip{background:var(--paper)}
-.e-bo .strip{background:var(--cream)}
-.seg-x{background:var(--redact);color:var(--redact)}
-.seg-x.w,.seg-k{cursor:pointer}
-.n7{font-style:italic;text-decoration:underline;text-underline-offset:3px}
-.mora{font-size:11px;color:var(--gray);flex:none;min-width:1.2em}
-.mora.off{color:#c0392b}
-.empty{color:var(--gray);margin:auto;writing-mode:horizontal-tb}
+/* 部品 = モジュール */
+.grid{display:grid;gap:14px;min-width:0}
+.g-main{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.g-board{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:980px){.g-main{grid-template-columns:minmax(0,1fr)}.g-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.g-board{grid-template-columns:minmax(0,1fr)}}
+.u{border:1px solid var(--rule);min-width:0;position:relative;display:flex;flex-direction:column}
+.u > header{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--rule);padding:3px 8px;background:var(--fill)}
+.u > header b{font-weight:700;letter-spacing:.06em}
+.u > header span{color:var(--mid)}
+.u .body{padding:8px;display:flex;flex-direction:column;gap:3px;flex:1}
+.u::before,.u::after{content:"";position:absolute;width:5px;height:5px;border:1px solid var(--rule);border-radius:50%;background:var(--bg);top:-3px}
+.u::before{left:10px}.u::after{right:10px}
 
-.spec{text-align:center;margin:40px 0 0}
-.poem-title{font-family:var(--serif);font-size:22px;font-weight:400;margin:0 0 10px;cursor:pointer}
-.spec p{margin:2px 0;font-size:13px;color:var(--gray);font-family:var(--mono)}
-.spec .note{font-style:italic}
-.spec .legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--gray);margin-top:10px}
-.spec .legend i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
-.acts{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:34px 0 70px}
-.slipbtn{border:0;padding:8px 18px 9px;cursor:pointer;font-family:var(--serif);font-size:16px;box-shadow:0 1px 3px rgba(0,0,0,.22);transform:rotate(var(--r,0deg));transition:transform .12s}
-.slipbtn:hover{transform:rotate(0deg) translateY(-2px)}
-.slipbtn:active{transform:translateY(1px);box-shadow:0 0 1px rgba(0,0,0,.3)}
-#go{background:var(--lime);--r:-1.5deg;font-size:18px}
-#save{background:var(--cream);--r:1deg}
-#copy{background:var(--paper);--r:-.6deg}
-
-/* 設定 */
-details{border-top:1px solid var(--line)}
-details:last-of-type{border-bottom:1px solid var(--line)}
-summary{cursor:pointer;list-style:none;text-align:center;padding:14px 0;font-family:var(--mono);font-size:13px;letter-spacing:.06em;color:var(--gray)}
-summary::-webkit-details-marker{display:none}
-summary:hover,details[open] summary{color:var(--ink)}
-.inner{padding:4px 0 28px}
-.tabs{display:flex;gap:18px;justify-content:center;margin-bottom:12px}
-.tabs button{background:none;border:0;padding:0 0 2px;cursor:pointer;color:var(--gray);letter-spacing:.08em}
-.tabs button[aria-selected="true"]{color:var(--ink);border-bottom:2px solid var(--ink)}
-textarea#src{width:100%;min-height:240px;border:1px solid var(--line);padding:12px 14px;font-size:14px;line-height:1.8;resize:vertical;background:var(--bg)}
+/* 原稿 */
+.tabs{display:flex;gap:0}
+.tabs button,.tbtn{background:var(--bg);border:1px solid var(--rule);padding:0 8px;cursor:pointer;border-radius:0}
+.tabs button + button{border-left:0}
+.tabs button[aria-selected="true"],.tbtn:active{background:var(--ink);color:var(--bg)}
+.tbtn:hover{background:var(--fill)}
+textarea#src{width:100%;min-height:300px;flex:1;border:1px solid var(--hair);padding:8px;font-family:var(--serif);font-size:13.5px;line-height:1.75;resize:vertical;background:var(--bg);border-radius:0}
 textarea#src:focus{outline:none;border-color:var(--ink)}
-textarea#src.drag{background:var(--cream)}
-.row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center;margin:12px 0}
-.row .btn,.row button{background:none;border:1px solid var(--ink);padding:3px 14px;cursor:pointer;font-size:13px}
-.counter{text-align:center;font-size:12px;color:var(--gray);margin-top:6px}
-select{background:var(--bg);border:1px solid var(--ink);padding:3px 8px;cursor:pointer;max-width:100%;border-radius:0;font-size:13px}
-.group{margin:0 0 26px}
-.group h3{font-size:13px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px;text-align:center}
-.desc{font-size:12px;color:var(--gray);margin:6px 0 0;text-align:center}
-.readout{font-size:12px;color:var(--gray);text-align:center;margin-top:4px}
-.sl{display:grid;grid-template-columns:8em minmax(0,1fr) 3.4em;gap:12px;align-items:center;margin:5px 0}
-.sl label{color:var(--gray);font-size:14px}
-.sl output{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;background:transparent;margin:0;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--ink)}
-input[type=range]::-moz-range-track{height:2px;background:var(--ink)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:var(--bg);border:2px solid var(--ink);margin-top:-5px;border-radius:0}
-input[type=range]::-moz-range-thumb{width:9px;height:9px;background:var(--bg);border:2px solid var(--ink);border-radius:0}
-.lv input[type=range]::-webkit-slider-thumb{background:var(--lime)}
-.lv input[type=range]::-moz-range-thumb{background:var(--lime)}
-.sw{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:5px 0}
-.sw > span:first-child{width:8em;flex:none;color:var(--gray);font-size:14px}
-.sw label{cursor:pointer;border:1px solid var(--line);padding:1px 10px;font-size:13px;white-space:nowrap}
-.sw label:has(input:checked){border-color:var(--ink);background:var(--ink);color:var(--bg)}
+textarea#src.drag{border-style:dashed;border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+select{background:var(--bg);border:1px solid var(--rule);padding:0 4px;border-radius:0;max-width:100%}
+
+/* 出力 */
+.out-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;border-bottom:1px dashed var(--hair);padding-bottom:6px;margin-bottom:6px}
+.poem-title{font-family:var(--serif);font-size:18px;font-weight:400;margin:0;cursor:pointer}
+#poemMeta{color:var(--mid);display:flex;gap:4px 12px;flex-wrap:wrap}
+#poemMeta p{margin:0}
+.poem{display:flex;flex-direction:column;min-height:260px}
+#screen.vertical .poem{writing-mode:vertical-rl;height:380px;min-height:0;overflow-x:auto;overflow-y:hidden}
+.line{display:grid;grid-template-columns:2.2em 2.6em 3.4em minmax(0,1fr) 2em;gap:6px;align-items:baseline;border-bottom:1px dotted var(--hair);padding:2px 0}
+#screen.vertical .line{grid-template-columns:none;grid-template-rows:2em 2.6em 3.4em minmax(0,1fr) 2em;border-bottom:0;border-left:1px dotted var(--hair);padding:0 2px}
+.ln{color:var(--mid)}
+.hold{background:none;border:0;padding:0;cursor:pointer;color:var(--mid);text-align:left}
+.hold::before{content:"[ ]"}
+.line.held .hold{color:var(--ink);font-weight:700}
+.line.held .hold::before{content:"[H]"}
+.tag{color:var(--mid)}
+.line-text{font-family:var(--serif);font-size:16px;line-height:1.75;overflow-wrap:anywhere;min-width:0}
+.line.held .line-text{font-weight:600}
+.mora{color:var(--mid);text-align:right}
+.mora.off{color:var(--ink);text-decoration:underline}
+.strip{border:1px solid var(--ink);padding:0 4px;margin:0 3px 0 0}
+.seg-x{background:var(--ink);color:var(--ink)}
+.seg-x.w,.seg-k{cursor:pointer}
+.n7{font-style:italic;text-decoration:underline}
+.empty{color:var(--mid);margin:auto;writing-mode:horizontal-tb}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.acts .tbtn{padding:2px 10px}
+#go{background:var(--ink);color:var(--bg)}
+#go:hover{opacity:.85}
+
+/* パラメータ */
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;grid-template-areas:"lab val" "rng rng";column-gap:6px;margin:2px 0}
+.sl label{grid-area:lab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl label small{color:var(--mid);font-size:inherit}
+.sl output{grid-area:val;text-align:right;font-variant-numeric:tabular-nums}
+.sl input{grid-area:rng}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}
+input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:7px;height:12px;background:var(--ink);margin-top:-6px;border:0;border-radius:0}
+input[type=range]::-moz-range-thumb{width:7px;height:12px;background:var(--ink);border:0;border-radius:0}
+.sw{display:flex;flex-wrap:wrap;gap:0 10px;align-items:center;margin:2px 0}
+.sw > span:first-child{width:100%}
+.sw > span:first-child small{color:var(--mid);font-size:inherit}
+.sw > label{cursor:pointer;white-space:nowrap;color:var(--mid)}
+.sw > label::before{content:"( ) "}
+.sw > label:has(input:checked){color:var(--ink)}
+.sw > label:has(input:checked)::before{content:"(•) "}
 .sw input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
-.sw label:has(input:focus-visible){outline:1px solid var(--ink);outline-offset:2px}
-#seed{border:1px solid var(--line);width:8em;padding:1px 6px;background:none}
+.sw label:has(input:focus-visible){outline:1px dashed var(--ink)}
+#seed{border:0;border-bottom:1px solid var(--ink);width:7em;padding:0 2px;background:none;border-radius:0}
+.readout{margin-top:auto;padding-top:6px;border-top:1px dotted var(--hair);color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desc{color:var(--mid);margin:2px 0}
 
-.notes{display:flex;flex-direction:column;gap:34px}
-.note{text-align:center}
-.note h4{margin:0 0 6px;font-size:16px;font-weight:400;letter-spacing:.04em}
-.note pre{margin:0;font-family:var(--f);font-size:15px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
-.note .foot{display:flex;justify-content:center;gap:14px;font-size:12px;color:var(--gray);margin-top:8px;flex-wrap:wrap}
-.note .foot div{display:flex;gap:14px}
-.linkbtn{background:none;border:0;padding:0;cursor:pointer;color:var(--gray);font-size:12px;text-decoration:underline}
-.linkbtn:hover{color:var(--ink)}
-.notes-empty{text-align:center;color:var(--gray)}
-
-footer{margin-top:60px;text-align:center;font-size:11px;color:var(--gray);letter-spacing:.06em}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--bg);border:1px solid var(--ink);border-radius:999px;font-size:14px;display:none;gap:14px;align-items:center;z-index:20;max-width:calc(100% - 32px);padding:8px 22px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+/* メモリー */
+.notes{display:flex;flex-direction:column}
+.note{border-bottom:1px dotted var(--hair);padding:8px 0}
+.note h4{margin:0;font-family:var(--serif);font-weight:400;font-size:15px}
+.note pre{margin:4px 0;font-family:var(--serif);font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.note .foot{display:flex;gap:12px;color:var(--mid);flex-wrap:wrap}
+.note .foot div{display:flex;gap:10px}
+.linkbtn{background:none;border:0;padding:0;cursor:pointer;color:var(--ink);text-decoration:underline;font:inherit}
+.notes-empty{color:var(--mid);margin:0}
+.g-foot{grid-template-columns:minmax(0,7fr) minmax(0,5fr);margin-top:14px}
+@media (max-width:980px){.g-foot{grid-template-columns:minmax(0,1fr)}}
+footer{margin-top:14px;border-top:1px solid var(--rule);padding-top:6px;color:var(--mid);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:3px 10px;display:none;gap:12px;align-items:center;z-index:20;max-width:calc(100% - 32px)}
 .toast.show{display:flex}
-.toast button{background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;font-size:13px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.toast button{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
 <div class="wrap">
 
-<h1 class="logo" aria-label="VERSYNTH">
-  <span class="a" style="--r:-3deg">V</span><span class="b" style="--r:2deg">E</span><span class="c" style="--r:-1deg">R</span><span class="d" style="--r:3deg">S</span><span class="a" style="--r:-2deg">Y</span><span class="b" style="--r:1.5deg">N</span><span class="d" style="--r:-2.5deg">T</span><span class="c" style="--r:2deg">H</span>
-</h1>
-<div class="toc">
-  <button type="button" id="navSrc" aria-controls="d-src">原稿</button>
-  <button type="button" id="navCtl" aria-controls="d-ctl">つまみ</button>
-  <button type="button" id="navMem" aria-controls="d-mem">とっておいた詩 <span id="memCount">0</span></button>
-  <button type="button" id="navHelp" aria-controls="d-help">使い方</button>
-</div>
-<p class="issue" id="issue"></p>
-
-<div id="screen" aria-live="polite">
-  <div class="poem" id="poem"></div>
+<div class="hdr">
+  <h1>VERSYNTH / POEM SYNTHESIZER</h1>
+  <div class="kv"><span>gen <b id="gen">0000</b></span><span id="dictMsg"></span><span>Ctrl+Enter = RUN</span></div>
 </div>
 
-<div class="spec">
-  <h2 class="poem-title" id="poemTitle" title="押すと題が変わります"></h2>
-  <div id="poemMeta"></div>
-  <div class="legend" aria-label="紙の色の見かた">
-    <span><i style="background:var(--lime)"></i>カットアップ</span>
-    <span><i style="background:var(--cream)"></i>フォールドイン・墨消し</span>
-    <span><i style="background:var(--paper)"></i>マルコフ連鎖</span>
-  </div>
+<div class="flow" aria-label="信号の流れ"><pre id="flow"></pre></div>
+
+<div class="grid g-main">
+  <section class="u" aria-labelledby="u0">
+    <header><b id="u0">U0 SRC</b><span>原稿</span></header>
+    <div class="body">
+      <div class="row">
+        <div class="tabs" role="tablist" aria-label="原稿の切り替え">
+          <button type="button" role="tab" data-tab="A" aria-selected="true">src.A</button>
+          <button type="button" role="tab" data-tab="B" aria-selected="false">src.B</button>
+        </div>
+        <select id="preset" aria-label="見本の原稿を読み込む">
+          <option value="">load sample…</option>
+          <option value="kotenn">古典の冒頭</option>
+          <option value="kenji">雨ニモマケズ</option>
+          <option value="whitman">Song of Myself</option>
+        </select>
+        <label class="tbtn" for="file">file…</label>
+        <input type="file" id="file" accept=".txt,.md,text/plain" hidden>
+        <button type="button" class="tbtn" id="clear">clear</button>
+      </div>
+      <textarea id="src" spellcheck="false" aria-label="原稿の本文"></textarea>
+      <div class="mid"><span id="count"></span> · <span id="role"></span></div>
+    </div>
+  </section>
+
+  <section class="u" aria-labelledby="u9">
+    <header><b id="u9">U9 OUT</b><span>出力</span></header>
+    <div class="body">
+      <div id="screen" aria-live="polite">
+        <div class="out-head">
+          <h2 class="poem-title" id="poemTitle" title="押すと題が変わります"></h2>
+          <div id="poemMeta"></div>
+        </div>
+        <div class="poem" id="poem"></div>
+      </div>
+      <div class="acts">
+        <button type="button" class="tbtn" id="go">RUN もう一度</button>
+        <button type="button" class="tbtn" id="save">STORE とっておく</button>
+        <button type="button" class="tbtn" id="copy">COPY</button>
+        <span class="mid">[ ] を押すとその行を保持(HOLD)</span>
+      </div>
+    </div>
+  </section>
 </div>
 
-<div class="acts">
-  <button type="button" class="slipbtn" id="go">もう一度</button>
-  <button type="button" class="slipbtn" id="save">とっておく</button>
-  <button type="button" class="slipbtn" id="copy">コピー</button>
-</div>
-
-<details id="d-src">
-  <summary>原稿</summary>
-  <div class="inner">
-  <div class="tabs" role="tablist" aria-label="原稿の切り替え">
-    <button type="button" role="tab" data-tab="A" aria-selected="true">原稿 A</button>
-    <button type="button" role="tab" data-tab="B" aria-selected="false">原稿 B</button>
-  </div>
-  <textarea id="src" spellcheck="false" aria-label="原稿の本文"></textarea>
-  <div class="counter"><span id="count"></span> · <span id="role"></span></div>
-  <div class="row">
-    <select id="preset" aria-label="見本の原稿を読み込む">
-      <option value="">見本を読み込む</option>
-      <option value="kotenn">古典の冒頭</option>
-      <option value="kenji">雨ニモマケズ</option>
-      <option value="whitman">Song of Myself</option>
-    </select>
-    <label class="btn" for="file">ファイル</label>
-    <input type="file" id="file" accept=".txt,.md,text/plain" hidden>
-    <button type="button" id="clear">消す</button>
-  </div>
-  </div>
-</details>
-
-<details id="d-ctl">
-  <summary>つまみ</summary>
-  <div class="inner">
-  <div class="group">
-    <div class="row"><select id="patch" aria-label="プリセット"></select></div>
-    <div class="sw" data-path="view.dir" data-label="書き方" data-opts="h:横|v:縦"></div>
-    <div class="sw" data-path="view.raw" data-label="見せ方" data-opts="on:紙片|off:文だけ"></div>
-    <div class="sw" data-path="view.live" data-label="すぐ反映" data-opts="on:する|off:しない"></div>
-  </div>
-  <div class="group">
-    <h3>混ぜる量</h3>
-    <div class="sl lv" data-path="mix.cut" data-label="カットアップ" data-min="0" data-max="100"></div>
-    <div class="sl lv" data-path="mix.fold" data-label="フォールドイン" data-min="0" data-max="100"></div>
-    <div class="sl lv" data-path="mix.mk" data-label="マルコフ連鎖" data-min="0" data-max="100"></div>
-    <div class="sl lv" data-path="mix.bo" data-label="墨消し" data-min="0" data-max="100"></div>
-    <p class="desc">1行ごとに、この比率で作り方が選ばれます。</p>
-  </div>
-  <div class="group">
-    <h3>カットアップ</h3>
+<div class="grid g-board" style="margin-top:14px">
+  <section class="u"><header><b>U1 CUT</b><span>カットアップ</span></header><div class="body">
+    <div class="sl" data-path="mix.cut" data-label="混ぜる量" data-min="0" data-max="100"></div>
     <div class="sw" data-path="cut.unit" data-label="切り方" data-opts="phrase:句|word:語|scissors:はさみ"></div>
     <div class="sl" data-path="cut.pieces" data-label="1行の紙片" data-min="1" data-max="6"></div>
-    <div class="sl" data-path="cut.width" data-label="はさみの幅" data-min="2" data-max="14" data-unit="字"></div>
+    <div class="sl" data-path="cut.width" data-label="はさみ幅" data-min="2" data-max="14"></div>
     <div class="readout" data-readout="cut"></div>
-  </div>
-  <div class="group">
-    <h3>フォールドイン</h3>
-    <div class="sl" data-path="fold.pos" data-label="折り目" data-min="20" data-max="80" data-step="5" data-unit="%"></div>
+  </div></section>
+  <section class="u"><header><b>U2 FLD</b><span>フォールドイン</span></header><div class="body">
+    <div class="sl" data-path="mix.fold" data-label="混ぜる量" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="fold.pos" data-label="折り目 %" data-min="20" data-max="80" data-step="5"></div>
+    <p class="desc">A の行頭 + B の行末</p>
     <div class="readout" data-readout="fold"></div>
-  </div>
-  <div class="group">
-    <h3>マルコフ連鎖</h3>
+  </div></section>
+  <section class="u"><header><b>U3 MKV</b><span>マルコフ連鎖</span></header><div class="body">
+    <div class="sl" data-path="mix.mk" data-label="混ぜる量" data-min="0" data-max="100"></div>
     <div class="sw" data-path="mk.unit" data-label="単位" data-opts="word:語|char:字"></div>
     <div class="sl" data-path="mk.order" data-label="次数" data-min="1" data-max="4"></div>
     <div class="sl" data-path="mk.len" data-label="行の長さ" data-min="4" data-max="30"></div>
-    <div class="sw"><span><label for="seed">書き出し</label></span><input id="seed" type="text" placeholder="春"></div>
+    <div class="sw"><span><label for="seed">書き出し <small>mk.seed</small></label></span><input id="seed" type="text" placeholder="—"></div>
     <div class="readout" data-readout="mk"></div>
-  </div>
-  <div class="group">
-    <h3>墨消し</h3>
-    <div class="sl" data-path="bo.density" data-label="残す割合" data-min="4" data-max="50" data-unit="%"></div>
-    <div class="sl" data-path="bo.span" data-label="使う文の数" data-min="1" data-max="3"></div>
+  </div></section>
+  <section class="u"><header><b>U4 BLK</b><span>墨消し</span></header><div class="body">
+    <div class="sl" data-path="mix.bo" data-label="混ぜる量" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="bo.density" data-label="残す %" data-min="4" data-max="50"></div>
+    <div class="sl" data-path="bo.span" data-label="使う文" data-min="1" data-max="3"></div>
     <div class="readout" data-readout="bo"></div>
-  </div>
-  <div class="group">
-    <h3>N+7</h3>
-    <div class="sl" data-path="n7.amount" data-label="置き換える率" data-min="0" data-max="100" data-unit="%"></div>
+  </div></section>
+  <section class="u"><header><b>U5 N+7</b><span>名詞ずらし</span></header><div class="body">
+    <div class="sl" data-path="n7.amount" data-label="置換率 %" data-min="0" data-max="100"></div>
     <div class="sl" data-path="n7.n" data-label="N" data-min="1" data-max="30"></div>
-    <div class="sw" data-path="n7.lex" data-label="語彙表" data-opts="src:原稿だけ|mix:原稿と内蔵"></div>
+    <div class="sw" data-path="n7.lex" data-label="語彙表" data-opts="src:原稿|mix:原稿+内蔵"></div>
     <div class="readout" data-readout="n7"></div>
-  </div>
-  <div class="group">
-    <h3>かたち</h3>
-    <div class="sw" data-path="form.type" data-label="定型" data-opts="free:自由|haiku:俳句|tanka:短歌"></div>
-    <div class="sl" data-path="form.tol" data-label="字余り" data-min="0" data-max="2"></div>
-    <div class="sl" data-path="master.lines" data-label="行数" data-min="2" data-max="16"></div>
-    <div class="sl" data-path="master.ab" data-label="原稿Bの割合" data-min="0" data-max="100" data-unit="%"></div>
+  </div></section>
+  <section class="u"><header><b>U6 FORM</b><span>定型</span></header><div class="body">
+    <div class="sw" data-path="form.type" data-label="定型" data-opts="free:自由|haiku:5-7-5|tanka:5-7-5-7-7"></div>
+    <div class="sl" data-path="form.tol" data-label="字余り ±" data-min="0" data-max="2"></div>
     <div class="readout" data-readout="form"></div>
-  </div>
-  </div>
-</details>
-
-<details id="d-mem">
-  <summary>とっておいた詩</summary>
-  <div class="inner"><div class="notes" id="notes"></div></div>
-</details>
-
-<details id="d-help">
-  <summary>使い方</summary>
-  <div class="inner">
-  <p class="desc">原稿を切ったり、折ったり、確率でつなぎなおしたりして詩をつくります。<br>
-  行の左の丸を押すと、その行は次も残ります。題を押すと、題が変わります。<br>
-  下線つきの斜体は、N+7 で置き換わった語です。黒い部分や語を押すと、墨消しを手で直せます。<br>
-  Ctrl+Enter でもう一度。原稿と設定は、このブラウザにだけ保存されます。</p>
-  <p class="desc" id="dictMsg"></p>
-  </div>
-</details>
-
-<footer>versynth · 読み辞書は IPADIC から · 見本はパブリックドメイン</footer>
+  </div></section>
+  <section class="u"><header><b>U7 MST</b><span>全体</span></header><div class="body">
+    <div class="sl" data-path="master.lines" data-label="行数" data-min="2" data-max="16"></div>
+    <div class="sl" data-path="master.ab" data-label="src.B 比 %" data-min="0" data-max="100"></div>
+  </div></section>
+  <section class="u"><header><b>U8 VIEW</b><span>表示</span></header><div class="body">
+    <div class="sw" data-path="view.dir" data-label="書き方" data-opts="h:横|v:縦"></div>
+    <div class="sw" data-path="view.raw" data-label="素材" data-opts="on:見せる|off:隠す"></div>
+    <div class="sw" data-path="view.live" data-label="即時反映" data-opts="on:on|off:off"></div>
+    <div class="sw"><span>preset</span><select id="patch" aria-label="プリセット"></select></div>
+  </div></section>
 </div>
 
-<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastUndo" hidden>戻す</button></div>
+<div class="grid g-foot">
+  <section class="u" aria-labelledby="u10"><header><b id="u10">MEM</b><span>とっておいた詩 <span id="memCount">0</span></span></header>
+    <div class="body"><div class="notes" id="notes"></div></div></section>
+  <section class="u"><header><b>README</b><span>使い方</span></header><div class="body">
+    <p class="desc">1行ごとに U1〜U4 の「混ぜる量」の比で作り方を選び、U5 N+7 → U6 定型 の順に通して出力します。</p>
+    <p class="desc">CUT/FLD/MKV/BLK = その行を作った部品。右端の数字は音数。斜体+下線 = N+7 で置換された語(マウスを重ねると元の語)。黒塗りや語を押すと墨消しを手で直せます。</p>
+    <p class="desc">題を押すと題が変わります。原稿・設定・メモリーはこのブラウザにだけ保存されます。</p>
+  </div></section>
+</div>
+
+<footer><span>versynth</span><span>lexicon: IPADIC 由来 · samples: public domain</span></footer>
+</div>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastUndo" hidden>undo</button></div>
 
 <script src="lexicon.js"></script>
 <script>
@@ -458,7 +440,7 @@ function moraOf(s) {
   return moraOfWord(s.t);
 }
 function setDict() {
-  $('#dictMsg').textContent = LEX ? `読み辞書: ${fmt(LEX.words.size)} 語を読み込みました。` : '読み辞書を読み込めなかったので、音数と名詞は推定で動いています。';
+  $('#dictMsg').innerHTML = LEX ? `lexicon <b>${fmt(LEX.words.size)}</b>` : 'lexicon <b>none (推定)</b>';
 }
 
 /* ================= 原稿ごとの下ごしらえ ================= */
@@ -537,7 +519,7 @@ const saveSrc = () => store.set('versynth.src', S.src);
 /* ================= オシレーター ================= */
 const ENG_KEYS = ['cut', 'fold', 'mk', 'bo'];
 const ENG_NAME = { cut: 'カットアップ', fold: 'フォールドイン', mk: 'マルコフ連鎖', bo: '墨消し' };
-const ENG_MARK = { cut: '[切]', fold: '[折]', mk: '[連]', bo: '[墨]' };
+const ENG_MARK = { cut: 'CUT', fold: 'FLD', mk: 'MKV', bo: 'BLK' };
 const ENG_COLOR = { cut: 'var(--c-cut)', fold: 'var(--c-fold)', mk: 'var(--c-mk)', bo: 'var(--c-bo)' };
 function splitAt(s, frac) {
   const toks = tokenize(s), target = s.length * frac;
@@ -771,8 +753,7 @@ function generate() {
   S.lines = next;
   S.title = makeTitle();
   S.count = store.get('versynth.count', 0) + 1; store.set('versynth.count', S.count);
-  const chars = n => fmt(Array.from(n.replace(/\s/g, '')).length);
-  $('#issue').textContent = `No. ${String(S.count).padStart(4, '0')} — 原稿A ${chars(S.src.A)}字${S.src.B.trim() ? ` · 原稿B ${chars(S.src.B)}字` : ''} から`;
+  $('#gen').textContent = String(S.count).padStart(4, '0');
   if (G.note) toast(G.note);
   renderPoem();
   new Set(next.filter(l => l.fresh).map(l => l.eng)).forEach(flashLed);
@@ -795,7 +776,7 @@ function renderPoem() {
   const meta = $('#poemMeta'); meta.innerHTML = '';
   if (S.error) { const e = el('p', 'empty'); e.textContent = S.error; poem.append(e); $('#poemTitle').textContent = ''; return; }
   $('#poemTitle').textContent = S.title;
-  if (!S.lines.length) { const e = el('p', 'empty'); e.textContent = '「もう一度」を押してください。'; poem.append(e); return; }
+  if (!S.lines.length) { const e = el('p', 'empty'); e.textContent = 'RUN を押してください。'; poem.append(e); return; }
   const counts = {}; S.lines.forEach(l => counts[l.eng] = (counts[l.eng] || 0) + 1);
   const parts = ENG_KEYS.filter(k => counts[k]).map(k => `${ENG_NAME[k]} ${counts[k]}行`);
   const n7 = S.lines.reduce((a, l) => a + (l.n7 || 0), 0);
@@ -816,6 +797,7 @@ function renderLine(ln, i) {
   holdLabel();
   hold.addEventListener('click', () => { ln.held = !ln.held; row.classList.toggle('held', ln.held); holdLabel(); });
   const tag = el('span', 'tag'); tag.textContent = ENG_MARK[ln.eng]; tag.title = ENG_NAME[ln.eng];
+  const no = el('span', 'ln'); no.textContent = String(i + 1).padStart(2, '0');
   const body = el('div', 'line-text');
   const raw = P().view.raw === 'on';
   const rerender = () => { ln.fresh = false; row.replaceWith(renderLine(ln, i)); };
@@ -834,7 +816,7 @@ function renderLine(ln, i) {
     const m = lineMora(ln); tail.textContent = m; tail.title = '音数';
     if (ln.target && m !== ln.target) tail.classList.add('off');
   }
-  row.append(hold, tag, body, tail);
+  row.append(no, hold, tag, body, tail);
   return row;
 }
 function appendSegs(host, u, raw, onToggle) {
@@ -871,10 +853,11 @@ function onChange(path) {
 function makeKnob(host) {
   const path = host.dataset.path, min = +host.dataset.min, max = +host.dataset.max, step = +(host.dataset.step || 1), unit = host.dataset.unit || '';
   const id = 'k-' + path.replace('.', '-');
-  host.innerHTML = `<label for="${id}">${host.dataset.label}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"><output for="${id}"></output>`;
+  host.innerHTML = `<label for="${id}">${host.dataset.label} <small>${path}</small></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"><output for="${id}"></output>`;
   const inp = host.querySelector('input'), out = host.querySelector('output');
-  const update = () => { inp.value = getPath(path); out.textContent = getPath(path) + unit; };
-  inp.addEventListener('input', () => { setPath(path, +inp.value); out.textContent = inp.value + unit; onChange(path); });
+  const pad = v => String(v).padStart(String(max).length, '0') + unit;
+  const update = () => { inp.value = getPath(path); out.textContent = pad(getPath(path)); };
+  inp.addEventListener('input', () => { setPath(path, +inp.value); out.textContent = pad(inp.value); onChange(path); });
   controls.push(update); update();
 }
 function makeSwitch(host) {
@@ -882,7 +865,7 @@ function makeSwitch(host) {
   const opts = host.dataset.opts.split('|').map(o => o.split(':'));
   const name = 'sw-' + path.replace('.', '-');
   host.setAttribute('role', 'radiogroup'); host.setAttribute('aria-label', host.dataset.label);
-  host.innerHTML = `<span>${host.dataset.label}</span>`;
+  host.innerHTML = `<span>${host.dataset.label} <small>${path}</small></span>`;
   const radios = opts.map(([v, t]) => {
     const lab = el('label'), r = el('input');
     r.type = 'radio'; r.name = name; r.value = v; r.id = name + '-' + v;
@@ -893,7 +876,16 @@ function makeSwitch(host) {
   controls.push(update); update();
 }
 function refreshControls() { controls.forEach(f => f()); $('#seed').value = P().mk.seed; updateLeds(); updateReadouts(); }
-function updateLeds() {}
+function updateLeds() {
+  const p = P(), m = p.mix, v = k => String(m[k]).padStart(3, '0'), on = k => m[k] > 0 ? 'on' : 'off';
+  const form = { free: 'FREE', haiku: '5-7-5', tanka: '5-7-5-7-7' }[p.form.type];
+  const span = (c, t) => `<span class="${c}">${t}</span>`;
+  $('#flow').innerHTML =
+`             ┌─ ${span(on('cut'), `U1 CUT  ${v('cut')}`)} ─┐
+ U0 SRC ─────┼─ ${span(on('fold'), `U2 FLD  ${v('fold')}`)} ─┼─ Σ MIX ── U5 N+7 ${String(p.n7.amount).padStart(3, '0')}% n=${String(p.n7.n).padStart(2, '0')} ── U6 FORM ${form} ── U9 OUT ×${String(p.form.type === 'free' ? p.master.lines : p.form.type === 'haiku' ? 3 : 5).padStart(2, '0')}
+ A/B ${String(100 - p.master.ab).padStart(3, '0')}:${String(p.master.ab).padStart(3, '0')} ├─ ${span(on('mk'), `U3 MKV  ${v('mk')}`)} ─┤
+             └─ ${span(on('bo'), `U4 BLK  ${v('bo')}`)} ─┘`;
+}
 function flashLed() {}
 function updateReadouts() {
   const p = P(), set = (k, t) => { const e = document.querySelector(`[data-readout="${k}"]`); if (e) e.textContent = t; };
@@ -938,7 +930,7 @@ function loadFile(file) {
 const FORM_NAME = { free: '自由律', haiku: '俳句', tanka: '短歌' };
 function renderNotes() {
   const box = $('#notes'); box.innerHTML = '';
-  $('#memCount').textContent = S.notes.length;
+  $('#memCount').textContent = S.notes.length; 
   if (!S.notes.length) { const p = el('p', 'notes-empty'); p.textContent = 'まだありません。'; box.append(p); return; }
   S.notes.forEach(n => {
     const card = el('article', 'note');
@@ -1016,11 +1008,6 @@ renderNotes();
 refreshControls();
 generate();
 setDict();
-const openTo = id => { const d = document.getElementById(id); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-$('#navSrc').addEventListener('click', () => openTo('d-src'));
-$('#navCtl').addEventListener('click', () => openTo('d-ctl'));
-$('#navHelp').addEventListener('click', () => openTo('d-help'));
-$('#navMem').addEventListener('click', () => openTo('d-mem'));
 })();
 </script>
 </body>

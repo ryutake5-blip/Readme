@@ -5,340 +5,221 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VERSYNTH</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=Shippori+Mincho:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
-/* layout: アルミの筐体。上段=ロゴ・パッチ・トリガー / 中段=原稿サンプラーと詩の画面 / 下段=4つのオシレーター、FX、マスター / 最下段=メモリー */
+/* layout: 1990年代の手作りホームページ。白地・黒文字・青いリンク、表組みと横線だけ。意図して1つの見た目に固定 */
 :root{
-  --panel:#cfd2d6; --face:#e2e4e7; --face-hi:#eef0f2; --line:#a3a8ae; --ink:#16181b; --muted:#555b63;
-  --screen:#0b0d10; --screen-ink:#e7ebee; --screen-dim:#7a838d; --screen-block:#262b32; --strip:#161a1f; --strip-edge:#2b3139;
-  --cap:#1d1f22; --cap-hi:#3a3d42; --cap-ind:#f5f5f5; --track:#b3b8be; --screw:#9aa0a7; --field:#f6f7f8;
-  --c-cut:#e0306f; --c-fold:#2f66e0; --c-mk:#d99a06; --c-bo:#12a37a; --c-fx:#8b5cf6;
-  --f-logo:'Michroma','Barlow Condensed',sans-serif;
-  --f-label:'Barlow Condensed','Zen Kaku Gothic New',sans-serif;
-  --f-ui:'Zen Kaku Gothic New','Hiragino Sans','Noto Sans JP',system-ui,sans-serif;
-  --f-poem:'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif;
-  --f-mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
-}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --panel:#16181b; --face:#202328; --face-hi:#2a2e34; --line:#3a3f47; --ink:#e7e9ec; --muted:#959ca6;
-  --screen:#07080a; --screen-block:#22272d;
-  --cap:#0e0f11; --cap-hi:#33373d; --track:#3c424a; --screw:#4a5059; --field:#14161a;
-  --c-cut:#ff4f8b; --c-fold:#5f8cff; --c-mk:#f5b524; --c-bo:#2fc896; --c-fx:#a684ff;
-  color-scheme:dark;
-}}
-:root[data-theme="dark"]{
-  --panel:#16181b; --face:#202328; --face-hi:#2a2e34; --line:#3a3f47; --ink:#e7e9ec; --muted:#959ca6;
-  --screen:#07080a; --screen-block:#22272d;
-  --cap:#0e0f11; --cap-hi:#33373d; --track:#3c424a; --screw:#4a5059; --field:#14161a;
-  --c-cut:#ff4f8b; --c-fold:#5f8cff; --c-mk:#f5b524; --c-bo:#2fc896; --c-fx:#a684ff;
-  color-scheme:dark;
+  color-scheme:light;
+  --bg:#ffffff; --ink:#000000; --link:#0000ee; --visited:#551a8b; --head:#000080; --rule:#808080;
+  --box:#c0c0c0; --box-hi:#ffffff; --box-lo:#808080; --note:#ff0000; --mark:#ffff99;
+  --f-ui:"MS PGothic","ＭＳ Ｐゴシック","Osaka","Hiragino Kaku Gothic ProN",sans-serif;
+  --f-poem:"MS PMincho","ＭＳ Ｐ明朝","Hiragino Mincho ProN","Yu Mincho",serif;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--panel);color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 56px;display:flex;flex-direction:column;gap:16px}
-button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--c-fold);outline-offset:2px}
-.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-h1,h2,h3{margin:0;font-weight:400}
-
-/* module = 筐体の1区画 */
-.mod{background:var(--face);border:1px solid var(--line);border-radius:6px;padding:14px 16px 14px;position:relative;min-width:0;
-  box-shadow:inset 0 1px 0 var(--face-hi),0 1px 0 rgba(0,0,0,.06);
-  background-image:radial-gradient(circle at 8px 8px,var(--screw) 2px,transparent 2.6px),radial-gradient(circle at calc(100% - 8px) 8px,var(--screw) 2px,transparent 2.6px),radial-gradient(circle at 8px calc(100% - 8px),var(--screw) 2px,transparent 2.6px),radial-gradient(circle at calc(100% - 8px) calc(100% - 8px),var(--screw) 2px,transparent 2.6px)}
-.mod-h{display:flex;align-items:center;gap:8px;margin:0 6px 12px;border-bottom:1.5px solid var(--ink);padding-bottom:6px}
-.mod-h h2,.mod-h h3{font-family:var(--f-label);font-weight:600;font-size:16px;letter-spacing:.14em}
-.mod-h .ja{font-size:11.5px;color:var(--muted);margin-left:auto;white-space:nowrap}
-.led{width:9px;height:9px;border-radius:50%;flex:none;background:color-mix(in srgb,var(--c,var(--muted)) calc(var(--lv,0.25)*100%),var(--track));box-shadow:0 0 calc(var(--lv,0)*10px) color-mix(in srgb,var(--c,transparent) calc(var(--lv,0)*90%),transparent)}
-.led.flash{animation:flash .6s ease-out}
-@keyframes flash{0%{background:#fff;box-shadow:0 0 14px var(--c)}100%{}}
-
-/* top bar */
-.top{display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap;padding:14px 18px}
-.logo{display:flex;flex-direction:column;gap:2px;min-width:0}
-.logo h1{font-family:var(--f-logo);font-size:clamp(26px,4.4vw,40px);letter-spacing:.16em;line-height:1}
-.logo h1 span{color:var(--c-cut)}
-.logo small{font-family:var(--f-label);font-size:12.5px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase}
-.logo small b{font-weight:600;color:var(--ink)}
-.lcd{background:var(--screen);color:var(--screen-ink);border-radius:4px;padding:8px 12px;display:flex;flex-direction:column;gap:4px;min-width:0;box-shadow:inset 0 2px 8px rgba(0,0,0,.7);font-family:var(--f-mono);font-size:12px}
-.top .lcd{flex:1 1 280px;max-width:440px;margin-left:auto}
-.lcd-row{display:flex;align-items:center;gap:8px;min-width:0}
-.lcd-row .k{color:var(--screen-dim);font-size:10.5px;letter-spacing:.12em;flex:none}
-.lcd select{background:transparent;border:0;color:var(--screen-ink);font-family:var(--f-mono);font-size:13px;padding:0;flex:1;min-width:0;cursor:pointer}
-.lcd select option{background:var(--screen);color:var(--screen-ink)}
-.dict-led{width:8px;height:8px;border-radius:50%;background:var(--screen-dim);flex:none}
-.dict-led[data-s="loading"]{background:var(--c-mk);animation:blink 1s steps(2) infinite}
-.dict-led[data-s="ready"]{background:var(--c-bo);box-shadow:0 0 8px var(--c-bo)}
-@keyframes blink{50%{opacity:.25}}
-.trigger{display:flex;align-items:center;gap:12px;background:var(--cap);color:var(--cap-ind);border:0;border-radius:8px;padding:12px 22px 12px 16px;cursor:pointer;box-shadow:0 3px 0 #000,inset 0 1px 0 var(--cap-hi);transition:transform .06s,box-shadow .06s;text-align:left}
-.trigger:active,.trigger.hit{transform:translateY(2px);box-shadow:0 1px 0 #000,inset 0 1px 0 var(--cap-hi)}
-.trigger .ring{width:14px;height:14px;border-radius:50%;border:2px solid var(--c-cut);flex:none}
-.trigger.hit .ring{background:var(--c-cut);box-shadow:0 0 12px var(--c-cut)}
-.trigger b{font-family:var(--f-label);font-weight:600;font-size:18px;letter-spacing:.18em;display:block;line-height:1.1}
-.trigger span span{font-size:11px;opacity:.7;display:block}
-
-/* rows */
-.row{display:grid;gap:16px;min-width:0}
-.row-main{grid-template-columns:minmax(0,4fr) minmax(0,7fr)}
-.row-osc{grid-template-columns:repeat(4,minmax(0,1fr))}
-.row-fx{grid-template-columns:minmax(0,4fr) minmax(0,3fr) minmax(0,3fr)}
-@media (max-width:980px){.row-main{grid-template-columns:minmax(0,1fr)}.row-osc{grid-template-columns:repeat(2,minmax(0,1fr))}.row-fx{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:440px){.row-osc{grid-template-columns:minmax(0,1fr)}}
-
-/* sampler */
-.sampler{display:flex;flex-direction:column}
-.tabs{display:inline-flex;gap:2px;background:var(--panel);border-radius:5px;padding:2px}
-.tabs button{border:0;background:transparent;padding:3px 12px;border-radius:4px;cursor:pointer;font-family:var(--f-label);font-weight:600;letter-spacing:.12em;font-size:13px}
-.tabs button[aria-selected="true"]{background:var(--cap);color:var(--cap-ind)}
-.tools{display:flex;gap:6px;flex-wrap:wrap;margin:0 6px 8px}
-select.sel{background:var(--field);border:1px solid var(--line);border-radius:4px;padding:5px 8px;font-size:12.5px;min-width:0;max-width:100%}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--face-hi);border-radius:4px;padding:4px 11px;font-size:12.5px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 0 var(--line)}
-.btn:hover{border-color:var(--ink)}
-.btn:active{transform:translateY(1px);box-shadow:none}
-textarea#src{flex:1;width:calc(100% - 12px);margin:0 6px;min-height:300px;resize:vertical;background:var(--field);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-family:var(--f-poem);font-size:14.5px;line-height:1.85}
-textarea#src.drag{outline:2px dashed var(--c-cut);outline-offset:2px}
-.counter{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin:6px 6px 0}
-
-/* display */
-.display{display:flex;flex-direction:column;gap:10px}
-.screen{background:var(--screen);color:var(--screen-ink);border-radius:5px;padding:18px clamp(14px,3vw,30px) 16px;box-shadow:inset 0 0 0 1px #000,inset 0 3px 16px rgba(0,0,0,.8);margin:0 6px;min-width:0;
-  background-image:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.05),transparent 60%)}
-.scr-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--strip-edge)}
-.poem-title{font-family:var(--f-poem);font-weight:600;font-size:21px;cursor:pointer;text-wrap:balance}
-.poem-title:hover{color:var(--c-cut)}
-.scr-meta{font-family:var(--f-mono);font-size:11px;color:var(--screen-dim);display:flex;gap:10px;flex-wrap:wrap}
-.scr-meta i{font-style:normal}
-.poem{display:flex;flex-direction:column;gap:6px;min-height:290px}
-.screen.vertical .poem{writing-mode:vertical-rl;height:400px;min-height:0;overflow-x:auto;overflow-y:hidden;gap:10px;padding-bottom:6px}
-.line{display:grid;grid-template-columns:20px 4px minmax(0,1fr) auto;gap:8px;align-items:center}
-.screen.vertical .line{align-items:start}
-.line.fresh{animation:drop .4s cubic-bezier(.2,.8,.3,1.2) both;animation-delay:var(--d,0ms)}
-@keyframes drop{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
-.hold{width:18px;height:18px;border-radius:3px;border:1px solid var(--strip-edge);background:var(--strip);cursor:pointer;padding:0;display:grid;place-items:center}
-.hold::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--screen-block)}
-.line.held .hold::after{background:var(--screen-ink);box-shadow:0 0 6px var(--screen-ink)}
-.tag{align-self:stretch;border-radius:2px;background:var(--c);opacity:.9}
-.line-text{font-family:var(--f-poem);font-size:clamp(16px,2.1vw,19px);line-height:1.8;overflow-wrap:anywhere;min-width:0}
-.line.held .line-text{text-shadow:0 0 10px rgba(255,255,255,.25)}
-.mora{font-family:var(--f-mono);font-size:10.5px;color:var(--screen-dim)}
-.mora.off{color:var(--c-mk)}
-.strips{display:flex;flex-wrap:wrap;gap:5px}
-.strip{display:inline-block;background:var(--strip);border:1px solid var(--strip-edge);padding:0 8px 1px;transform:rotate(var(--r,0deg));
-  clip-path:polygon(0 5%,4% 0,40% 7%,72% 0,100% 6%,98% 52%,100% 95%,61% 100%,28% 93%,0 100%,2% 48%)}
-.seg-x{background:var(--screen-block);color:transparent;border-radius:1px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.6}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+a{color:var(--link)} a:visited{color:var(--visited)}
+h1{font-family:var(--f-poem);font-size:34px;font-weight:bold;text-align:center;margin:8px 0 0;letter-spacing:.1em;color:var(--head)}
+.sub{text-align:center;margin:0}
+.welcome{text-align:center;margin:10px 0;font-size:13px}
+.welcome b{color:var(--note)}
+.new{color:var(--note);font-weight:bold;font-size:11px}
+hr{border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--box-hi);margin:16px 0}
+.menu{text-align:center;font-size:13px}
+h2{font-size:16px;color:var(--head);margin:22px 0 8px;font-weight:bold}
+h3{font-size:14px;margin:0;font-weight:bold}
+p{margin:6px 0}
+small{font-size:12px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:2px groove var(--box);margin:0;padding:6px 10px 10px;min-width:0}
+legend{font-weight:bold;padding:0 4px}
+button,select,input,textarea{font-family:var(--f-ui);font-size:13px;color:var(--ink)}
+button,.btn{background:var(--box);border:2px outset var(--box-hi);padding:2px 10px;cursor:pointer;border-radius:0;display:inline-block}
+button:active,.btn:active{border-style:inset}
+:focus-visible{outline:1px dotted var(--ink);outline-offset:2px}
+.go{font-size:16px;font-weight:bold;padding:4px 18px}
+.tabs button[aria-selected="true"]{border-style:inset;background:#a8a8a8}
+textarea#src{width:100%;min-height:260px;border:2px inset var(--box-lo);padding:6px;font-family:var(--f-poem);font-size:14px;line-height:1.7;resize:vertical;background:var(--bg)}
+textarea#src.drag{background:var(--mark)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.counter{font-size:12px;color:#444}
+/* 出力 */
+#screen{border:2px inset var(--box-lo);background:var(--bg);padding:12px 14px;min-width:0}
+.poem-title{font-family:var(--f-poem);font-size:20px;font-weight:bold;margin:0 0 4px;cursor:pointer}
+.poem-title:hover{color:var(--link);text-decoration:underline}
+#poemMeta{font-size:12px;color:#444;margin-bottom:8px}
+.poem{display:flex;flex-direction:column;gap:2px;min-height:180px}
+#screen.vertical .poem{writing-mode:vertical-rl;height:340px;min-height:0;overflow-x:auto;overflow-y:hidden;gap:8px}
+.line{display:flex;gap:6px;align-items:baseline}
+#screen.vertical .line{align-items:flex-start}
+.line input{margin:0;flex:none}
+.tag{font-size:11px;color:#666;flex:none;font-family:var(--f-ui)}
+.line-text{font-family:var(--f-poem);font-size:18px;line-height:1.75;overflow-wrap:anywhere;min-width:0;flex:1}
+.line.held .line-text{background:var(--mark)}
+.mora{font-size:11px;color:#666;flex:none}
+.mora.off{color:var(--note)}
+.strip{border:1px dashed var(--rule);padding:0 3px;margin:0 2px}
+.seg-x{background:var(--ink);color:var(--ink)}
 .seg-x.w{cursor:pointer}
-.seg-x.w:hover{background:color-mix(in srgb,var(--screen-block) 60%,var(--c-bo))}
-.seg-k{cursor:pointer;color:var(--screen-ink);box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--c-bo) 70%,transparent)}
-.n7{color:color-mix(in srgb,var(--c-fx) 55%,var(--screen-ink));text-decoration:underline dotted color-mix(in srgb,var(--c-fx) 80%,transparent);text-underline-offset:4px}
-.empty{color:var(--screen-dim);font-size:13px;margin:auto;text-align:center;max-width:40ch;writing-mode:horizontal-tb}
-.disp-ctl{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 6px}
-.disp-ctl .grp{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
-
-/* controls */
-.ctl-row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;justify-content:space-around;margin:0 4px}
-.ctl-row + .ctl-row{margin-top:10px}
-.knob{display:flex;flex-direction:column;align-items:center;gap:2px;width:62px;user-select:none;-webkit-user-select:none}
-.knob.lg{width:84px}
-.knob-label,.sw-label{font-family:var(--f-label);font-weight:600;font-size:11.5px;letter-spacing:.14em;color:var(--muted);white-space:nowrap}
-.knob-body{width:52px;height:52px;cursor:ns-resize;touch-action:none;border-radius:50%}
-.knob.lg .knob-body{width:72px;height:72px}
-.knob svg{width:100%;height:100%;display:block;overflow:visible}
-.k-track{fill:none;stroke:var(--track);stroke-width:7;stroke-linecap:round}
-.k-val{fill:none;stroke:var(--c,var(--ink));stroke-width:7;stroke-linecap:round}
-.k-tick{stroke:var(--muted);stroke-width:1.6;opacity:.6}
-.k-cap{fill:var(--cap)}
-.k-hi{fill:var(--cap-hi);opacity:.55}
-.k-ind{stroke:var(--cap-ind);stroke-width:4.5;stroke-linecap:round}
-.knob-val{font-family:var(--f-mono);font-size:11px;color:var(--ink);min-height:1.4em;text-align:center;white-space:nowrap}
-.sw{display:flex;flex-direction:column;align-items:center;gap:4px}
-.sw-btns{display:inline-flex;background:var(--panel);border-radius:5px;padding:2px;gap:2px}
-.sw-btns button{border:0;background:transparent;border-radius:3px;padding:3px 9px 3px 7px;cursor:pointer;font-size:12.5px;display:flex;align-items:center;gap:5px;white-space:nowrap}
-.sw-btns button::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--track)}
-.sw-btns button[aria-checked="true"]{background:var(--face-hi);box-shadow:0 1px 0 var(--line)}
-.sw-btns button[aria-checked="true"]::before{background:var(--c,var(--c-cut));box-shadow:0 0 5px var(--c,var(--c-cut))}
-.readout{margin:12px 6px 0;background:var(--screen);color:var(--screen-ink);font-size:11px;border-radius:3px;padding:4px 8px;min-height:1.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset 0 1px 4px rgba(0,0,0,.7)}
-.lcd-in{background:var(--screen);color:var(--screen-ink);border:0;border-radius:3px;padding:5px 8px;font-family:var(--f-mono);font-size:12px;width:78px;box-shadow:inset 0 1px 4px rgba(0,0,0,.7)}
-.lcd-in::placeholder{color:var(--screen-dim)}
-.osc{display:flex;flex-direction:column}
-.osc .desc{flex:1}
-.desc{font-size:12px;color:var(--muted);margin:10px 6px 0;line-height:1.55}
-
-/* memory */
-.mem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:0 6px}
-.note{background:var(--screen);color:var(--screen-ink);border-radius:4px;padding:14px 16px 10px;display:flex;flex-direction:column;gap:6px;min-width:0}
-.note h4{margin:0;font-family:var(--f-poem);font-size:16px;font-weight:600}
-.note pre{margin:0;font-family:var(--f-poem);font-size:14.5px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
-.note .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:6px;border-top:1px solid var(--strip-edge);font-size:10.5px;color:var(--screen-dim)}
-.linkbtn{background:none;border:0;padding:2px 6px;cursor:pointer;font-size:11.5px;color:var(--screen-ink);border-radius:3px}
-.linkbtn:hover{background:var(--screen-block)}
-.mem-empty{color:var(--muted);font-size:13px;margin:0 6px}
-
-footer{font-size:11.5px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;padding:0 4px}
-
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,calc(100% + 40px));visibility:hidden;background:var(--cap);color:var(--cap-ind);padding:9px 10px 9px 16px;border-radius:6px;font-size:13px;display:flex;gap:12px;align-items:center;transition:transform .25s,visibility .25s;z-index:20;max-width:calc(100% - 32px)}
-.toast.show{transform:translate(-50%,0);visibility:visible}
-.toast button{background:transparent;border:1px solid rgba(255,255,255,.35);color:inherit;border-radius:4px;padding:2px 10px;cursor:pointer;font-size:12px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.seg-k{cursor:pointer;text-decoration:underline}
+.n7{color:var(--note);text-decoration:underline dotted}
+.empty{color:#666;margin:auto;writing-mode:horizontal-tb}
+/* つまみ */
+.osc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.osc{grid-template-columns:minmax(0,1fr)}}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.6em;gap:6px;align-items:center;margin:3px 0}
+.sl input{width:100%;margin:0}
+.sl output{font-family:monospace;font-size:12px;text-align:right}
+.sw{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:3px 0}
+.sw > span:first-child{width:7.5em;flex:none}
+.sw label{white-space:nowrap}
+.sw input{margin:0 2px 0 0;vertical-align:-2px}
+.lv input{accent-color:var(--note)}
+.desc{font-size:12px;color:#444}
+.readout{font-family:monospace;font-size:12px;color:#006400}
+#seed{width:8em;border:2px inset var(--box-lo);padding:1px 4px}
+/* メモリー */
+.notes{display:flex;flex-direction:column;gap:10px}
+.note{border:1px solid var(--rule);padding:8px 10px}
+.note h4{margin:0;font-family:var(--f-poem);font-size:15px}
+.note pre{margin:4px 0;font-family:var(--f-poem);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.note .foot{font-size:11px;color:#666;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.note .foot div{display:flex;gap:10px}
+.linkbtn{background:none;border:0;padding:0;color:var(--link);text-decoration:underline;cursor:pointer;font-size:12px}
+ul{margin:6px 0;padding-left:1.4em}
+address{font-style:normal;text-align:center;font-size:12px}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--mark);border:1px solid var(--ink);padding:4px 10px;font-size:13px;display:none;gap:10px;align-items:center;z-index:20;max-width:calc(100% - 32px)}
+.toast.show{display:flex}
+.toast button{font-size:12px;padding:0 8px}
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <!-- 上段 -->
-  <header class="mod top">
-    <div class="logo">
-      <h1>VER<span>/</span>SYNTH</h1>
-      <small><b>VS-4</b> · Poly-poetic synthesizer · ヴァーシンス</small>
+<h1>VERSYNTH</h1>
+<p class="sub">〜 詩の合成器 ヴァーシンス 〜</p>
+<p class="welcome">ようこそ！ここは、手もとの文章を切ったり混ぜたりして詩をつくる場所です。<br>
+あなたはこのブラウザで <b id="visits">1</b> 回目の訪問です。</p>
+<hr>
+<p class="menu">[ <a href="#src-h">原稿</a> | <a href="#out-h">できた詩</a> | <a href="#knob-h">つまみ</a> | <a href="#mem-h">メモリー</a> | <a href="#help-h">使い方</a> ]</p>
+<hr>
+
+<div class="cols">
+  <div>
+    <h2 id="src-h">■ 原稿</h2>
+    <div class="row tabs" role="tablist" aria-label="原稿の切り替え">
+      <button type="button" role="tab" data-tab="A" aria-selected="true">原稿A</button>
+      <button type="button" role="tab" data-tab="B" aria-selected="false">原稿B</button>
     </div>
-    <div class="lcd">
-      <div class="lcd-row"><span class="k">PATCH</span><select id="patch" aria-label="パッチ"></select></div>
-      <div class="lcd-row"><span class="dict-led" id="dictLed"></span><span id="dictMsg">LEXICON を準備しています</span></div>
+    <textarea id="src" spellcheck="false" aria-label="原稿の本文"></textarea>
+    <div class="counter"><span id="count"></span> / <span id="role"></span></div>
+    <div class="row">
+      <select id="preset" aria-label="見本の原稿を読み込む">
+        <option value="">見本を読み込む…</option>
+        <option value="kotenn">古典の冒頭(方丈記・枕草子・平家物語)</option>
+        <option value="kenji">宮沢賢治「雨ニモマケズ」</option>
+        <option value="whitman">Whitman, Song of Myself</option>
+      </select>
+      <label class="btn" for="file">ファイル…</label>
+      <input type="file" id="file" accept=".txt,.md,text/plain" hidden>
+      <button type="button" id="clear">消す</button>
     </div>
-    <button type="button" class="trigger" id="go"><span class="ring"></span><span><b>TRIGGER</b><span>詩をつくる · Ctrl+Enter</span></span></button>
-  </header>
-
-  <!-- 中段 -->
-  <div class="row row-main">
-    <section class="mod sampler" aria-labelledby="smp-h">
-      <div class="mod-h"><h2 id="smp-h">SAMPLER</h2>
-        <div class="tabs" role="tablist" aria-label="原稿の切り替え">
-          <button type="button" role="tab" data-tab="A" aria-selected="true">A</button>
-          <button type="button" role="tab" data-tab="B" aria-selected="false">B</button>
-        </div>
-        <span class="ja">原稿</span></div>
-      <div class="tools">
-        <select class="sel" id="preset" aria-label="見本の原稿を読み込む">
-          <option value="">見本を読み込む…</option>
-          <option value="kotenn">古典の冒頭(方丈記・枕草子・平家物語)</option>
-          <option value="kenji">宮沢賢治「雨ニモマケズ」</option>
-          <option value="whitman">Whitman, Song of Myself</option>
-        </select>
-        <label class="btn" for="file">.txt を開く</label>
-        <input type="file" id="file" accept=".txt,.md,text/plain" hidden>
-        <button type="button" class="btn" id="clear">消す</button>
-      </div>
-      <textarea id="src" spellcheck="false" aria-label="原稿の本文"></textarea>
-      <div class="counter mono"><span id="count"></span><span id="role"></span></div>
-    </section>
-
-    <section class="mod display" aria-labelledby="disp-h">
-      <div class="mod-h" style="margin-bottom:2px"><h2 id="disp-h">OUTPUT</h2><span class="ja">出力</span></div>
-      <div class="screen" id="screen" aria-live="polite">
-        <div class="scr-head">
-          <h3 class="poem-title" id="poemTitle" title="クリックで題を付けなおす"></h3>
-          <div class="scr-meta" id="poemMeta"></div>
-        </div>
-        <div class="poem" id="poem"></div>
-      </div>
-      <div class="disp-ctl">
-        <div class="grp">
-          <div class="sw" data-path="view.dir" data-label="WRITE" data-opts="h:横|v:縦"></div>
-          <div class="sw" data-path="view.raw" data-label="SOURCE" data-opts="on:紙片と墨|off:文だけ"></div>
-          <div class="sw" data-path="view.live" data-label="LIVE" data-opts="on:ON|off:OFF"></div>
-        </div>
-        <div class="grp">
-          <button type="button" class="btn" id="copy">コピー</button>
-          <button type="button" class="btn" id="save">メモリーに保存</button>
-        </div>
-      </div>
-    </section>
   </div>
-
-  <!-- オシレーター -->
-  <div class="row row-osc">
-    <section class="mod osc" style="--c:var(--c-cut)">
-      <div class="mod-h"><span class="led" data-led="cut"></span><h3>CUT-UP</h3><span class="ja">カットアップ</span></div>
-      <div class="ctl-row">
-        <div class="knob lg" data-path="mix.cut" data-label="LEVEL" data-min="0" data-max="100" data-aria="カットアップの混ぜる量"></div>
-        <div class="knob" data-path="cut.pieces" data-label="PIECES" data-min="1" data-max="6" data-aria="1行の紙片の数"></div>
-      </div>
-      <div class="ctl-row">
-        <div class="sw" data-path="cut.unit" data-label="UNIT" data-opts="phrase:句|word:語|scissors:鋏"></div>
-        <div class="knob" data-path="cut.width" data-label="WIDTH" data-min="2" data-max="14" data-unit="字" data-aria="はさみの幅"></div>
-      </div>
-      <p class="desc">原稿を紙片に切って混ぜる。鋏は WIDTH の字数で機械的に切ります。</p>
-      <div class="readout mono" data-readout="cut"></div>
-    </section>
-    <section class="mod osc" style="--c:var(--c-fold)">
-      <div class="mod-h"><span class="led" data-led="fold"></span><h3>FOLD-IN</h3><span class="ja">フォールドイン</span></div>
-      <div class="ctl-row">
-        <div class="knob lg" data-path="mix.fold" data-label="LEVEL" data-min="0" data-max="100" data-aria="フォールドインの混ぜる量"></div>
-        <div class="knob" data-path="fold.pos" data-label="FOLD" data-min="20" data-max="80" data-step="5" data-unit="%" data-aria="折り目の位置"></div>
-      </div>
-      <p class="desc">A の行の前半と B の行の後半を、折り目でつなぎます。</p>
-      <div class="readout mono" data-readout="fold"></div>
-    </section>
-    <section class="mod osc" style="--c:var(--c-mk)">
-      <div class="mod-h"><span class="led" data-led="mk"></span><h3>MARKOV</h3><span class="ja">マルコフ連鎖</span></div>
-      <div class="ctl-row">
-        <div class="knob lg" data-path="mix.mk" data-label="LEVEL" data-min="0" data-max="100" data-aria="マルコフ連鎖の混ぜる量"></div>
-        <div class="knob" data-path="mk.order" data-label="ORDER" data-min="1" data-max="4" data-aria="マルコフ連鎖の次数"></div>
-      </div>
-      <div class="ctl-row">
-        <div class="sw" data-path="mk.unit" data-label="UNIT" data-opts="word:語|char:字"></div>
-        <div class="knob" data-path="mk.len" data-label="LENGTH" data-min="4" data-max="30" data-aria="1行の最長の長さ"></div>
-        <label class="sw"><span class="sw-label">SEED</span><input class="lcd-in" id="seed" type="text" placeholder="書き出し" aria-label="書き出しの語"></label>
-      </div>
-      <p class="desc">語のつながりの確率をたどる。ORDER を上げるほど原文に近づきます。</p>
-      <div class="readout mono" data-readout="mk"></div>
-    </section>
-    <section class="mod osc" style="--c:var(--c-bo)">
-      <div class="mod-h"><span class="led" data-led="bo"></span><h3>BLACKOUT</h3><span class="ja">墨消し</span></div>
-      <div class="ctl-row">
-        <div class="knob lg" data-path="mix.bo" data-label="LEVEL" data-min="0" data-max="100" data-aria="墨消しの混ぜる量"></div>
-        <div class="knob" data-path="bo.density" data-label="KEEP" data-min="4" data-max="50" data-unit="%" data-aria="残す語の割合"></div>
-      </div>
-      <div class="ctl-row">
-        <div class="knob" data-path="bo.span" data-label="SPAN" data-min="1" data-max="3" data-unit="文" data-aria="1行に使う文の数"></div>
-      </div>
-      <p class="desc">文を墨で塗り、残った語を読む。画面の墨や語を押すと、残す・消すを切り替えます。</p>
-      <div class="readout mono" data-readout="bo"></div>
-    </section>
+  <div>
+    <h2 id="out-h">■ できた詩</h2>
+    <div class="row">
+      <button type="button" class="go" id="go">詩をつくる</button>
+      <small>(Ctrl+Enter でも)</small>
+    </div>
+    <div id="screen" aria-live="polite">
+      <h3 class="poem-title" id="poemTitle" title="クリックで題を付けなおす"></h3>
+      <div id="poemMeta"></div>
+      <div class="poem" id="poem"></div>
+    </div>
+    <div class="row">
+      <button type="button" id="copy">コピー</button>
+      <button type="button" id="save">メモリーに保存</button>
+    </div>
+    <div class="sw" data-path="view.dir" data-label="書き方" data-opts="h:横書き|v:縦書き"></div>
+    <div class="sw" data-path="view.raw" data-label="見せ方" data-opts="on:紙片と墨も|off:文だけ"></div>
+    <div class="sw" data-path="view.live" data-label="すぐ反映" data-opts="on:する|off:しない"></div>
+    <div class="row"><span style="width:7.5em">プリセット</span><select id="patch" aria-label="プリセット"></select></div>
+    <p class="desc" id="dictMsg"></p>
   </div>
+</div>
 
-  <!-- FX とマスター -->
-  <div class="row row-fx">
-    <section class="mod" style="--c:var(--c-fx)">
-      <div class="mod-h"><span class="led" data-led="n7"></span><h3>N+7</h3><span class="ja">名詞をずらす · ウリポ</span></div>
-      <div class="ctl-row">
-        <div class="knob lg" data-path="n7.amount" data-label="AMOUNT" data-min="0" data-max="100" data-unit="%" data-aria="名詞を置き換える割合"></div>
-        <div class="knob" data-path="n7.n" data-label="N" data-min="1" data-max="30" data-aria="語彙表の中でずらす語数"></div>
-        <div class="sw" data-path="n7.lex" data-label="LEXICON" data-opts="src:原稿|mix:原稿+内蔵"></div>
-      </div>
-      <p class="desc">各行の名詞を、五十音順の語彙表で N 語あとの名詞に置き換えます。置き換えた語は点線で示します。</p>
-      <div class="readout mono" data-readout="n7"></div>
-    </section>
-    <section class="mod" style="--c:var(--c-mk)">
-      <div class="mod-h"><h3>FORM</h3><span class="ja">定型</span></div>
-      <div class="ctl-row">
-        <div class="sw" data-path="form.type" data-label="METER" data-opts="free:自由|haiku:5·7·5|tanka:5·7·5·7·7"></div>
-      </div>
-      <div class="ctl-row">
-        <div class="knob" data-path="form.tol" data-label="字余り" data-min="0" data-max="2" data-aria="音数のずれの許容"></div>
-      </div>
-      <p class="desc">俳句・短歌の音数に合わせて各行を切り出します。音数は読み辞書で数えます。</p>
-      <div class="readout mono" data-readout="form"></div>
-    </section>
-    <section class="mod" style="--c:var(--c-cut)">
-      <div class="mod-h"><h3>MASTER</h3><span class="ja">全体</span></div>
-      <div class="ctl-row">
-        <div class="knob lg" data-path="master.lines" data-label="LINES" data-min="2" data-max="16" data-aria="行数"></div>
-        <div class="knob lg" data-path="master.ab" data-label="A ⇄ B" data-min="0" data-max="100" data-unit="%B" data-aria="原稿Bを使う割合"></div>
-      </div>
-      <p class="desc">LINES は自由律のときの行数。A⇄B は各行が原稿 B から作られる割合です。</p>
-    </section>
-  </div>
+<hr>
+<h2 id="knob-h">■ つまみ <span class="new">NEW!</span></h2>
+<p class="desc">4つの作り方を「混ぜる量」で混ぜます。1行ごとに、混ぜる量の比率でどの作り方を使うかが決まります。</p>
+<div class="osc">
+  <fieldset>
+    <legend>[切] カットアップ</legend>
+    <div class="sl lv" data-path="mix.cut" data-label="混ぜる量" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="cut.pieces" data-label="1行の紙片" data-min="1" data-max="6" data-unit="枚"></div>
+    <div class="sw" data-path="cut.unit" data-label="切り方" data-opts="phrase:句|word:語|scissors:はさみ"></div>
+    <div class="sl" data-path="cut.width" data-label="はさみの幅" data-min="2" data-max="14" data-unit="字"></div>
+    <p class="desc">原稿を紙片に切って混ぜ、並べなおします。</p>
+    <div class="readout" data-readout="cut"></div>
+  </fieldset>
+  <fieldset>
+    <legend>[折] フォールドイン</legend>
+    <div class="sl lv" data-path="mix.fold" data-label="混ぜる量" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="fold.pos" data-label="折り目" data-min="20" data-max="80" data-step="5" data-unit="%"></div>
+    <p class="desc">原稿Aの行の前半と、原稿Bの行の後半をつなぎます。</p>
+    <div class="readout" data-readout="fold"></div>
+  </fieldset>
+  <fieldset>
+    <legend>[連] マルコフ連鎖</legend>
+    <div class="sl lv" data-path="mix.mk" data-label="混ぜる量" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="mk.order" data-label="次数" data-min="1" data-max="4"></div>
+    <div class="sw" data-path="mk.unit" data-label="数える単位" data-opts="word:語|char:字"></div>
+    <div class="sl" data-path="mk.len" data-label="行の長さ" data-min="4" data-max="30"></div>
+    <div class="sw"><span><label for="seed">書き出しの語</label></span><input id="seed" type="text" placeholder="例: 春"></div>
+    <p class="desc">語のつながりの確率をたどって行を書きます。次数を上げるほど原文に近づきます。</p>
+    <div class="readout" data-readout="mk"></div>
+  </fieldset>
+  <fieldset>
+    <legend>[墨] 墨消し</legend>
+    <div class="sl lv" data-path="mix.bo" data-label="混ぜる量" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="bo.density" data-label="残す割合" data-min="4" data-max="50" data-unit="%"></div>
+    <div class="sl" data-path="bo.span" data-label="使う文の数" data-min="1" data-max="3" data-unit="文"></div>
+    <p class="desc">文を墨で塗り、残った語を読みます。詩の墨や語を押すと、残す・消すを切り替えられます。</p>
+    <div class="readout" data-readout="bo"></div>
+  </fieldset>
+  <fieldset>
+    <legend>N+7(名詞ずらし)</legend>
+    <div class="sl" data-path="n7.amount" data-label="置き換える率" data-min="0" data-max="100" data-unit="%"></div>
+    <div class="sl" data-path="n7.n" data-label="ずらす数 N" data-min="1" data-max="30"></div>
+    <div class="sw" data-path="n7.lex" data-label="語彙表" data-opts="src:原稿だけ|mix:原稿+内蔵"></div>
+    <p class="desc">名詞を、五十音順の語彙表で N 語あとの名詞に置き換えます。置き換えた語は<span class="n7">赤い点線</span>で示します。</p>
+    <div class="readout" data-readout="n7"></div>
+  </fieldset>
+  <fieldset>
+    <legend>定型と全体</legend>
+    <div class="sw" data-path="form.type" data-label="定型" data-opts="free:自由律|haiku:俳句 5·7·5|tanka:短歌 5·7·5·7·7"></div>
+    <div class="sl" data-path="form.tol" data-label="字余り" data-min="0" data-max="2" data-unit="音"></div>
+    <div class="sl" data-path="master.lines" data-label="行数(自由律)" data-min="2" data-max="16"></div>
+    <div class="sl" data-path="master.ab" data-label="原稿Bの割合" data-min="0" data-max="100" data-unit="%"></div>
+    <div class="readout" data-readout="form"></div>
+  </fieldset>
+</div>
 
-  <section class="mod" aria-labelledby="mem-h">
-    <div class="mod-h"><h2 id="mem-h">MEMORY</h2><span class="ja" id="memCount">保存した詩</span></div>
-    <div class="mem-grid" id="notes"></div>
-  </section>
+<hr>
+<h2 id="mem-h">■ メモリー <small id="memCount"></small></h2>
+<div class="notes" id="notes"></div>
 
-  <footer>
-    <span>つまみは上下にドラッグ、ホイール、矢印キーで回せます。ダブルクリックで初期値、Shift を押しながらで細かく動きます。</span>
-    <span class="mono">読み辞書は IPADIC から作成 · 見本はパブリックドメイン</span>
-  </footer>
+<hr>
+<h2 id="help-h">■ 使い方</h2>
+<ul>
+  <li>左の「原稿」に好きな文章を入れて、「詩をつくる」を押します。</li>
+  <li>行の左のチェックを入れると、その行は固定されます。もう一度押すと、ほかの行だけ作りなおされます。</li>
+  <li>行の頭の [切] [折] [連] [墨] は、その行を作った方法です。定型のときは行末に音数が出ます。</li>
+  <li>題をクリックすると、題を付けなおします。</li>
+  <li>原稿・設定・メモリーは、このブラウザの中にだけ保存されます。</li>
+</ul>
+
+<hr>
+<address>VERSYNTH ／ 読み辞書は IPADIC から作成 ／ 見本の原稿はパブリックドメイン</address>
 </div>
 
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastUndo" hidden>元に戻す</button></div>
@@ -533,8 +414,7 @@ function moraOf(s) {
   return moraOfWord(s.t);
 }
 function setDict() {
-  $('#dictLed').dataset.s = LEX ? 'ready' : 'fallback';
-  $('#dictMsg').textContent = LEX ? `LEXICON ${fmt(LEX.words.size)} 語 · 読み辞書 準備完了` : 'LEXICON なし · 推定で動作中';
+  $('#dictMsg').textContent = LEX ? `読み辞書: ${fmt(LEX.words.size)} 語を読み込みました。` : '読み辞書を読み込めなかったので、音数と名詞は推定で動いています。';
 }
 
 /* ================= 原稿ごとの下ごしらえ ================= */
@@ -612,7 +492,8 @@ const saveSrc = () => store.set('versynth.src', S.src);
 
 /* ================= オシレーター ================= */
 const ENG_KEYS = ['cut', 'fold', 'mk', 'bo'];
-const ENG_NAME = { cut: 'CUT', fold: 'FOLD', mk: 'MARKOV', bo: 'BLACK' };
+const ENG_NAME = { cut: 'カットアップ', fold: 'フォールドイン', mk: 'マルコフ連鎖', bo: '墨消し' };
+const ENG_MARK = { cut: '[切]', fold: '[折]', mk: '[連]', bo: '[墨]' };
 const ENG_COLOR = { cut: 'var(--c-cut)', fold: 'var(--c-fold)', mk: 'var(--c-mk)', bo: 'var(--c-bo)' };
 function splitAt(s, frac) {
   const toks = tokenize(s), target = s.length * frac;
@@ -867,29 +748,27 @@ function renderPoem() {
   const meta = $('#poemMeta'); meta.innerHTML = '';
   if (S.error) { const e = el('p', 'empty'); e.textContent = S.error; poem.append(e); $('#poemTitle').textContent = ''; return; }
   $('#poemTitle').textContent = S.title;
-  if (!S.lines.length) { const e = el('p', 'empty'); e.textContent = 'TRIGGER を押してください。'; poem.append(e); return; }
+  if (!S.lines.length) { const e = el('p', 'empty'); e.textContent = '「詩をつくる」を押してください。'; poem.append(e); return; }
   const counts = {}; S.lines.forEach(l => counts[l.eng] = (counts[l.eng] || 0) + 1);
-  ENG_KEYS.filter(k => counts[k]).forEach(k => { const i = el('i'); i.style.color = ENG_COLOR[k]; i.textContent = `${ENG_NAME[k]} ${counts[k]}`; meta.append(i); });
+  const parts = ENG_KEYS.filter(k => counts[k]).map(k => `${ENG_NAME[k]} ${counts[k]}行`);
   const n7 = S.lines.reduce((a, l) => a + (l.n7 || 0), 0);
-  if (n7) { const i = el('i'); i.style.color = 'var(--c-fx)'; i.textContent = `N+7 ×${n7}`; meta.append(i); }
+  if (n7) parts.push(`N+7 ${n7}語`);
+  meta.textContent = parts.join(' ／ ');
   S.lines.forEach((ln, i) => poem.append(renderLine(ln, i)));
   if (P().view.dir === 'v') poem.scrollLeft = poem.scrollWidth;
 }
 function renderLine(ln, i) {
   const row = el('div', 'line' + (ln.held ? ' held' : '') + (ln.fresh ? ' fresh' : ''));
   row.style.setProperty('--d', i * 50 + 'ms');
-  const hold = el('button', 'hold'); hold.type = 'button';
-  hold.setAttribute('aria-pressed', !!ln.held);
-  hold.title = ln.held ? 'HOLD を外す' : 'HOLD: この行を残す';
-  hold.setAttribute('aria-label', hold.title);
-  hold.addEventListener('click', () => { ln.held = !ln.held; S.lines.forEach(l => l.fresh = false); renderPoem(); });
-  const tag = el('span', 'tag'); tag.style.setProperty('--c', ENG_COLOR[ln.eng]); tag.title = ENG_NAME[ln.eng];
+  const hold = el('input'); hold.type = 'checkbox'; hold.checked = !!ln.held;
+  hold.title = 'この行を固定する'; hold.setAttribute('aria-label', 'この行を固定する: ' + lineText(ln));
+  hold.addEventListener('change', () => { ln.held = hold.checked; row.classList.toggle('held', ln.held); });
+  const tag = el('span', 'tag'); tag.textContent = ENG_MARK[ln.eng]; tag.title = ENG_NAME[ln.eng];
   const body = el('div', 'line-text');
   const raw = P().view.raw === 'on';
   const rerender = () => { ln.fresh = false; row.replaceWith(renderLine(ln, i)); };
   if (raw && ln.units.length > 1) {
-    body.classList.add('strips');
-    ln.units.forEach((u, j) => { const st = el('span', 'strip'); st.style.setProperty('--r', (ln.rots && ln.rots[j] || 0) + 'deg'); appendSegs(st, u, true, rerender); body.append(st); });
+    ln.units.forEach(u => { const st = el('span', 'strip'); appendSegs(st, u, true, rerender); body.append(st); });
   } else if (raw) {
     ln.units.forEach((u, j) => { if (j && ln.sep) body.append(ln.sep); appendSegs(body, u, true, rerender); });
   } else {
@@ -938,77 +817,45 @@ function onChange(path) {
   if (path.startsWith('view.')) { if (path !== 'view.live') renderPoem(); return; }
   if (P().view.live === 'on') { clearTimeout(liveTimer); liveTimer = setTimeout(generate, 280); }
 }
-function arc(a0, a1, r = 40) {
-  const pt = a => [50 + r * Math.sin(a * Math.PI / 180), 50 - r * Math.cos(a * Math.PI / 180)];
-  const [x0, y0] = pt(a0), [x1, y1] = pt(a1);
-  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-}
 function makeKnob(host) {
   const path = host.dataset.path, min = +host.dataset.min, max = +host.dataset.max, step = +(host.dataset.step || 1), unit = host.dataset.unit || '';
-  const def = path.split('.').reduce((o, k) => o[k], DEFAULT);
-  let ticks = '';
-  for (let i = 0; i <= 10; i++) { const a = (-135 + 27 * i) * Math.PI / 180; ticks += `<line class="k-tick" x1="${(50 + 47 * Math.sin(a)).toFixed(1)}" y1="${(50 - 47 * Math.cos(a)).toFixed(1)}" x2="${(50 + 51 * Math.sin(a)).toFixed(1)}" y2="${(50 - 51 * Math.cos(a)).toFixed(1)}"/>`; }
-  host.innerHTML = `<span class="knob-label">${host.dataset.label}</span>
-    <div class="knob-body" role="slider" tabindex="0" aria-label="${host.dataset.aria || host.dataset.label}" aria-valuemin="${min}" aria-valuemax="${max}">
-      <svg viewBox="0 0 100 100" aria-hidden="true">${ticks}<path class="k-track" d="${arc(-135, 135)}"/><path class="k-val"/>
-      <circle class="k-cap" cx="50" cy="50" r="29"/><circle class="k-hi" cx="47" cy="45" r="22"/><line class="k-ind" x1="50" y1="46" x2="50" y2="27"/></svg>
-    </div><output class="knob-val"></output>`;
-  const body = host.querySelector('.knob-body'), val = host.querySelector('.k-val'), ind = host.querySelector('.k-ind'), out = host.querySelector('output');
-  const clamp = v => Math.min(max, Math.max(min, Math.round(v / step) * step));
-  const update = () => {
-    const v = getPath(path), a = -135 + 270 * (v - min) / (max - min);
-    if (a > -134) val.setAttribute('d', arc(-135, a)); else val.removeAttribute('d');
-    ind.setAttribute('transform', `rotate(${a.toFixed(1)} 50 50)`);
-    out.textContent = v + unit;
-    body.setAttribute('aria-valuenow', v); body.setAttribute('aria-valuetext', v + unit);
-  };
-  const set = v => { v = clamp(v); if (v === getPath(path)) return; setPath(path, v); update(); onChange(path); };
-  let drag = null;
-  body.addEventListener('pointerdown', e => { body.setPointerCapture(e.pointerId); drag = { y: e.clientY, v: getPath(path) }; body.focus(); e.preventDefault(); });
-  body.addEventListener('pointermove', e => { if (drag) set(drag.v + (drag.y - e.clientY) * (max - min) / (e.shiftKey ? 600 : 160)); });
-  const end = () => { drag = null; };
-  body.addEventListener('pointerup', end); body.addEventListener('pointercancel', end);
-  body.addEventListener('wheel', e => { e.preventDefault(); set(getPath(path) + (e.deltaY < 0 ? step : -step)); }, { passive: false });
-  body.addEventListener('dblclick', () => set(def));
-  body.addEventListener('keydown', e => {
-    const big = Math.max(step, Math.round((max - min) / 10 / step) * step), v = getPath(path);
-    const map = { ArrowUp: v + step, ArrowRight: v + step, ArrowDown: v - step, ArrowLeft: v - step, PageUp: v + big, PageDown: v - big, Home: min, End: max };
-    if (e.key in map) { e.preventDefault(); set(map[e.key]); }
-  });
+  const id = 'k-' + path.replace('.', '-');
+  host.innerHTML = `<label for="${id}">${host.dataset.label}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"><output for="${id}"></output>`;
+  const inp = host.querySelector('input'), out = host.querySelector('output');
+  const update = () => { inp.value = getPath(path); out.textContent = getPath(path) + unit; };
+  inp.addEventListener('input', () => { setPath(path, +inp.value); out.textContent = inp.value + unit; onChange(path); });
   controls.push(update); update();
 }
 function makeSwitch(host) {
   const path = host.dataset.path;
   const opts = host.dataset.opts.split('|').map(o => o.split(':'));
-  host.innerHTML = `<span class="sw-label">${host.dataset.label}</span>`;
-  const g = el('div', 'sw-btns'); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', host.dataset.label);
-  const btns = opts.map(([v, t]) => {
-    const b = el('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = t;
-    b.addEventListener('click', () => { if (getPath(path) === v) return; setPath(path, v); update(); onChange(path); });
-    g.append(b); return [v, b];
+  const name = 'sw-' + path.replace('.', '-');
+  host.setAttribute('role', 'radiogroup'); host.setAttribute('aria-label', host.dataset.label);
+  host.innerHTML = `<span>${host.dataset.label}</span>`;
+  const radios = opts.map(([v, t]) => {
+    const lab = el('label'), r = el('input');
+    r.type = 'radio'; r.name = name; r.value = v; r.id = name + '-' + v;
+    r.addEventListener('change', () => { if (r.checked) { setPath(path, v); onChange(path); } });
+    lab.append(r, t); host.append(lab); return r;
   });
-  host.append(g);
-  const update = () => btns.forEach(([v, b]) => b.setAttribute('aria-checked', getPath(path) === v));
+  const update = () => radios.forEach(r => { r.checked = getPath(path) === r.value; });
   controls.push(update); update();
 }
 function refreshControls() { controls.forEach(f => f()); $('#seed').value = P().mk.seed; updateLeds(); updateReadouts(); }
-function updateLeds() {
-  ENG_KEYS.forEach(k => document.querySelector(`[data-led="${k}"]`).style.setProperty('--lv', (P().mix[k] / 100).toFixed(2)));
-  document.querySelector('[data-led="n7"]').style.setProperty('--lv', (P().n7.amount / 100).toFixed(2));
-}
-function flashLed(k) { const l = document.querySelector(`[data-led="${k}"]`); if (!l) return; l.classList.remove('flash'); void l.offsetWidth; l.classList.add('flash'); }
+function updateLeds() {}
+function flashLed() {}
 function updateReadouts() {
   const p = P(), set = (k, t) => { const e = document.querySelector(`[data-readout="${k}"]`); if (e) e.textContent = t; };
   try {
     const a = ctx(S.src.A), b = S.src.B.trim() ? ctx(S.src.B) : null;
-    set('cut', `PIECES ${fmt(a.units(p.cut.unit, p.cut.width).length + (b ? b.units(p.cut.unit, p.cut.width).length : 0))} 枚`);
+    set('cut', `紙片 ${fmt(a.units(p.cut.unit, p.cut.width).length + (b ? b.units(p.cut.unit, p.cut.width).length : 0))} 枚`);
     set('fold', `A ${fmt(a.sents.length)} 行 × B ${fmt(b ? b.sents.length : a.sents.length)} 行`);
     const ch = a.chain(p.mk.order, p.mk.unit);
-    set('mk', `STATES ${fmt(ch.states)} · BRANCH ${ch.branch.toFixed(2)}`);
-    set('bo', `SENTENCES ${fmt(a.sents.length + (b ? b.sents.length : 0))}`);
+    set('mk', `状態 ${fmt(ch.states)} ／ 平均分岐 ${ch.branch.toFixed(2)}`);
+    set('bo', `文 ${fmt(a.sents.length + (b ? b.sents.length : 0))}`);
     const lex = lexicon();
-    set('n7', `LEXICON ${fmt(lex.ja.length)} 語${lex.en.length ? ' / EN ' + fmt(lex.en.length) : ''}${LEX ? '' : ' · 名詞は推定'}`);
-    set('form', LEX ? '音数: 読み辞書と漢字の音数表で計算' : '音数: 推定(漢字1字=2音)');
+    set('n7', `語彙表 ${fmt(lex.ja.length)} 語${lex.en.length ? ' ／ 英語 ' + fmt(lex.en.length) : ''}${LEX ? '' : ' · 名詞は推定'}`);
+    set('form', LEX ? '音数は読み辞書で数えます' : '音数: 推定(漢字1字=2音)');
   } catch (e) {}
 }
 
@@ -1040,7 +887,7 @@ function loadFile(file) {
 const FORM_NAME = { free: '自由律', haiku: '俳句', tanka: '短歌' };
 function renderNotes() {
   const box = $('#notes'); box.innerHTML = '';
-  $('#memCount').textContent = S.notes.length ? `保存した詩 · ${S.notes.length} 篇` : '保存した詩';
+  $('#memCount').textContent = S.notes.length ? `(${S.notes.length} 篇)` : '';
   if (!S.notes.length) { const p = el('p', 'mem-empty'); p.textContent = '気に入った詩は「メモリーに保存」でここに残せます。このブラウザの中だけに保存されます。'; box.append(p); return; }
   S.notes.forEach(n => {
     const card = el('article', 'note');
@@ -1081,7 +928,7 @@ function toast(msg, undo) {
 }
 
 /* ================= イベント ================= */
-$$('.knob').forEach(makeKnob);
+$$('.sl').forEach(makeKnob);
 $$('.sw[data-path]').forEach(makeSwitch);
 const patchSel = $('#patch');
 PATCHES.forEach((p, i) => { const o = el('option'); o.value = i; o.textContent = String(i + 1).padStart(2, '0') + '  ' + p.name; patchSel.append(o); });
@@ -1118,6 +965,7 @@ renderNotes();
 refreshControls();
 generate();
 setDict();
+const visits = store.get('versynth.visits', 0) + 1; store.set('versynth.visits', visits); $('#visits').textContent = visits;
 })();
 </script>
 </body>

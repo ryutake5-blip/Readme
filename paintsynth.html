@@ -49,14 +49,30 @@ button,select,input{font:inherit;color:inherit}
 .tbtn:active{background:var(--ink);color:var(--bg)}
 select{background:var(--bg);border:1px solid var(--rule);padding:0 4px;border-radius:0;max-width:100%}
 .desc{color:var(--mid);margin:2px 0}
-.swatches{display:flex;flex-wrap:wrap;gap:4px}
-.sw-c{width:28px;height:28px;border:1px solid var(--rule);cursor:pointer;padding:0;position:relative}
-.sw-c:hover::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff}
-.sw-add{width:28px;height:28px;border:1px dashed var(--rule);display:grid;place-items:center;cursor:pointer;position:relative;overflow:hidden}
-.sw-add input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.colors{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.colors button{width:28px;height:28px;border:1px solid var(--rule);cursor:pointer;padding:0}
-.colors button[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
+.swatches{display:flex;flex-wrap:wrap;gap:10px 8px;padding:6px 0 4px}
+.chip{position:relative}
+.sw-c{width:40px;height:40px;border:1px solid var(--rule);cursor:pointer;padding:0;position:relative;display:block;overflow:hidden}
+.sw-c input,.sw-add input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
+.chip-x{position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-radius:50%;border:1px solid var(--rule);background:var(--bg);font-size:12px;line-height:1;padding:0;cursor:pointer;display:grid;place-items:center}
+.sw-add{width:40px;height:40px;border:1px dashed var(--rule);display:grid;place-items:center;cursor:pointer;position:relative;overflow:hidden;font-size:18px}
+.palcards{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.palcard{display:flex;align-items:center;gap:8px;border:1px solid var(--hair);background:var(--bg);padding:3px;cursor:pointer;text-align:left;min-height:34px}
+.palcard:hover{border-color:var(--ink)}
+.palcard[aria-pressed="true"]{border-color:var(--ink);outline:1px solid var(--ink)}
+.palcard .strip{display:flex;height:26px;flex:0 0 48%;border:1px solid var(--hair)}
+.palcard .strip i{flex:1}
+.colors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px}
+.colors button,.colors label{border:1px solid var(--hair);background:var(--bg);cursor:pointer;padding:0;display:flex;flex-direction:column;position:relative;overflow:hidden;text-align:left}
+.colors .c{height:30px;display:block}
+.colors .n{padding:1px 4px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.colors [aria-pressed="true"]{border-color:var(--ink);outline:2px solid var(--ink)}
+.colors label input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.cv-wrap{position:relative}
+#out.touch{touch-action:none;cursor:none}
+.ring{position:absolute;border:1px solid #fff;outline:1px solid #000;border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%)}
+.tools{border-top:1px dashed var(--hair);margin-top:8px;padding-top:6px;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.tools .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:10px;align-items:end}
+@media (max-width:560px){.tools .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .out-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;border-bottom:1px dashed var(--hair);padding-bottom:6px;margin-bottom:8px}
 .out-title{font-family:var(--serif);font-size:18px;font-weight:400;margin:0;cursor:pointer}
 #outMeta{color:var(--mid)}
@@ -114,12 +130,13 @@ footer a{color:inherit}
       <div class="sw" data-path="engine" data-label="画風" data-opts="slip:紙片(SLIP)|matter:物質(MATTER)"></div>
       <div class="sw"><span>preset</span><select id="patch" aria-label="プリセット"></select></div>
       <div data-engine="slip">
-        <span>パレット <small class="desc">押すと外す</small></span>
+        <span>いまのパレット <small class="desc">色を押すと変える · × で外す · + で足す</small></span>
         <div class="swatches" id="swatches"></div>
-        <div class="sw"><span>色見本 <small>pal</small></span><select id="palsel" aria-label="パレット"></select></div>
+        <span>色見本から選ぶ</span>
+        <div class="palcards" id="palcards"></div>
       </div>
       <div data-engine="matter">
-        <span>絵具の色 <small class="desc">field.color</small></span>
+        <span>絵具の色 <small class="desc">押すと選ぶ · ＋ は好きな色</small></span>
         <div class="colors" id="colors"></div>
       </div>
       <div class="readout" id="engInfo"></div>
@@ -134,7 +151,16 @@ footer a{color:inherit}
 
   <section class="u"><header><b>OUT</b><span>出力</span></header><div class="body">
     <div class="out-head"><h2 class="out-title" id="outTitle" title="押すと題が変わります"></h2><span id="outMeta"></span></div>
-    <div class="cv-wrap"><canvas id="out" width="750" height="1000" aria-label="合成した絵"></canvas></div>
+    <div class="cv-wrap"><canvas id="out" width="750" height="1000" aria-label="合成した絵。指やマウスでなぞると歪みます"></canvas><div class="ring" id="ring"></div></div>
+    <div class="tools">
+      <div class="sw" data-path="touch.tool" data-label="指でさわる" data-opts="push:押して歪める|grab:つかんで動かす|swirl:渦|bloat:ふくらむ|pinch:すぼむ|restore:戻す|off:さわらない"></div>
+      <div class="row">
+        <div class="sl" data-path="touch.size" data-label="指の大きさ" data-min="3" data-max="60"></div>
+        <div class="sl" data-path="touch.strength" data-label="強さ" data-min="5" data-max="100"></div>
+        <button type="button" class="tbtn" id="undo">UNDO</button>
+        <button type="button" class="tbtn" id="unwarp">歪みを消す</button>
+      </div>
+    </div>
     <div class="acts">
       <button type="button" class="tbtn" id="go">RUN もう一度</button>
       <button type="button" class="tbtn" id="store">STORE とっておく</button>
@@ -232,6 +258,7 @@ footer a{color:inherit}
   <section class="u"><header><b>README</b><span>使い方</span></header><div class="body">
     <p class="desc">SLIP(紙片)は、構図の柱に沿って水彩の面 → クレヨンの紙片 → カプセル → 白い抜き の順に重ねます。</p>
     <p class="desc">MATTER(物質)は、塊の形から高さの地図を作り、粒・こぼれた粒・垂れ・筋を足してから、光を当てて陰をつけます。色は1色で、地の暗さで塊と地の明暗差を決めます。</p>
+    <p class="desc">出力の絵は指やマウスでなぞると歪みます。「つかんで動かす」は指の下の部分をそのまま運びます。つまみを動かしても歪みは残り、RUN で消えます。</p>
     <p class="desc">つまみを動かしても種は変わりません。RUN で新しい種になります。設定とメモリーはこのブラウザにだけ保存されます。</p>
   </div></section>
 </div>
@@ -281,6 +308,9 @@ function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.h
 const PALS = {
   crayon: { name: 'クレヨン(紺・青緑・赤・淡色)', c: ['#1240a8', '#13809a', '#f01a12', '#a01a5a', '#d8ecd0', '#fbd8cc', '#f8f6d0'] },
   wash: { name: '水彩(青緑・黄緑・空色・鮭色)', c: ['#2f8f9a', '#3f8f5a', '#c8d860', '#f4f0b0', '#8cc8e8', '#38b8f0', '#f09080', '#a8b8f8'] },
+  sea: { name: '海辺', c: ['#0e5a8a', '#2a9dc0', '#9fd8e0', '#f2e6c8', '#e07850'] },
+  forest: { name: '森', c: ['#1e4d2b', '#4f8a3c', '#a8c060', '#e8d890', '#7a4a2a'] },
+  dusk: { name: '夕方', c: ['#2b2350', '#6a3a7a', '#d0507a', '#f0a060', '#f8e0b0'] },
   ink: { name: '墨と朱', c: ['#1a1a1a', '#555555', '#c8321e', '#e8e4dc'] }
 };
 const MCOLORS = [['群青', '#4a7cc4'], ['コバルト', '#1f78c8'], ['灰', '#76797b'], ['灰紫', '#7d7f8d'], ['墨', '#34363a'], ['赤土', '#8a4a3a'], ['黄土', '#b08a4a'], ['白', '#d8d6d0']];
@@ -296,7 +326,8 @@ const DEFAULT = {
   relief: { crumb: 9, height: 70, comma: 30, scatter: 10, smear: 0 },
   drip: { n: 70, len: 70, width: 4 },
   rain: { n: 0, angle: 10, len: 30, tint: 30 },
-  view: { aspect: '3x4', frame: 'none', live: 'on' }
+  view: { aspect: '3x4', frame: 'none', live: 'on' },
+  touch: { tool: 'push', size: 14, strength: 60 }
 };
 const PATCHES = [
   { name: '紙片 — クレヨン', pal: 'crayon', p: { view: { aspect: '2x3' } } },
@@ -573,6 +604,7 @@ function wall(art) {
   g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 18 * u; g.shadowOffsetX = 4 * u; g.shadowOffsetY = 14 * u; g.fillStyle = '#333'; g.fillRect(x, y, W, H); g.restore();
   g.drawImage(art, x, y);
   g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x, y + H, W, Math.max(2, 4 * u));
+  c.ox = x; c.oy = y;
   return c;
 }
 
@@ -584,17 +616,80 @@ function render(scale = 1, useCache = true) {
   let art;
   if (S.P.engine === 'matter') {
     const key = JSON.stringify([W, H, S.seed, HKEYS.map(k => S.P[k])]);
-    if (!useCache || !S.hcache || S.hcache.key !== key) { const hm = matterHeight(W, H); hm.key = key; if (useCache) S.hcache = hm; else return finish(matterShade(hm, W, H)); }
+    if (!useCache || !S.hcache || S.hcache.key !== key) { const hm = matterHeight(W, H); hm.key = key; if (useCache) S.hcache = hm; else return matterShade(hm, W, H); }
     art = matterShade(S.hcache, W, H);
   } else art = renderSlip(W, H);
-  return finish(art);
+  return art;
 }
 const finish = art => S.P.view.frame === 'wall' ? wall(art) : art;
+const compose = (base, scale = 1) => finish(applyWarp(base, scale));
+
+/* ---------- 指で歪める ----------
+   4px おきの格子に「どこから色を持ってくるか」のずれを持つ。
+   なぞるたびに、ずれの場そのものを指の動きで押し流す(液状化の筆と同じ考え方)。 */
+const GS = 4;
+const WARP = { W: 0, H: 0, gw: 0, gh: 0, D: null, any: false, undo: [] };
+function warpReset(W, H) { WARP.W = W; WARP.H = H; WARP.gw = Math.ceil(W / GS) + 2; WARP.gh = Math.ceil(H / GS) + 2; WARP.D = new Float32Array(WARP.gw * WARP.gh * 2); WARP.any = false; WARP.undo = []; }
+function sampleD(D, x, y, out) {
+  const { gw, gh } = WARP; let gx = x / GS, gy = y / GS;
+  gx = gx < 0 ? 0 : gx > gw - 1.001 ? gw - 1.001 : gx; gy = gy < 0 ? 0 : gy > gh - 1.001 ? gh - 1.001 : gy;
+  const ix = gx | 0, iy = gy | 0, fx = gx - ix, fy = gy - iy, i = (iy * gw + ix) * 2, j = i + gw * 2;
+  out[0] = (D[i] * (1 - fx) + D[i + 2] * fx) * (1 - fy) + (D[j] * (1 - fx) + D[j + 2] * fx) * fy;
+  out[1] = (D[i + 1] * (1 - fx) + D[i + 3] * fx) * (1 - fy) + (D[j + 1] * (1 - fx) + D[j + 3] * fx) * fy;
+}
+function applyWarp(base, scale) {
+  if (!WARP.any || !WARP.D) return base;
+  const W = base.width, H = base.height, src = base.getContext('2d').getImageData(0, 0, W, H).data;
+  const c = mk(W, H), g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data, D = WARP.D, gw = WARP.gw, gh = WARP.gh;
+  for (let y = 0; y < H; y++) {
+    let gy = y / scale / GS; if (gy > gh - 1.001) gy = gh - 1.001; const iy = gy | 0, fy = gy - iy;
+    for (let x = 0; x < W; x++) {
+      let gx = x / scale / GS; if (gx > gw - 1.001) gx = gw - 1.001; const ix = gx | 0, fx = gx - ix, i = (iy * gw + ix) * 2, j = i + gw * 2;
+      const dx = ((D[i] * (1 - fx) + D[i + 2] * fx) * (1 - fy) + (D[j] * (1 - fx) + D[j + 2] * fx) * fy) * scale;
+      const dy = ((D[i + 1] * (1 - fx) + D[i + 3] * fx) * (1 - fy) + (D[j + 1] * (1 - fx) + D[j + 3] * fx) * fy) * scale;
+      let sx = x + dx, sy = y + dy; sx = sx < 0 ? 0 : sx > W - 1.001 ? W - 1.001 : sx; sy = sy < 0 ? 0 : sy > H - 1.001 ? H - 1.001 : sy;
+      const px = sx | 0, py = sy | 0, ax = sx - px, ay = sy - py, a = (py * W + px) * 4, b = a + W * 4, o = (y * W + x) * 4;
+      for (let q = 0; q < 3; q++) d[o + q] = (src[a + q] * (1 - ax) + src[a + 4 + q] * ax) * (1 - ay) + (src[b + q] * (1 - ax) + src[b + 4 + q] * ax) * ay;
+      d[o + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+// cx,cy:指の位置、vx,vy:指の動き(1倍の絵の画素)
+function brush(cx, cy, vx, vy) {
+  const T = S.P.touch, tool = T.tool, Rad = T.size / 100 * Math.min(WARP.W, WARP.H) * .5, st = T.strength / 100;
+  const { gw, gh } = WARP, old = WARP.D, D = old.slice(), tmp = [0, 0];
+  const i0 = Math.max(0, Math.floor((cx - Rad) / GS)), i1 = Math.min(gw - 1, Math.ceil((cx + Rad) / GS)), j0 = Math.max(0, Math.floor((cy - Rad) / GS)), j1 = Math.min(gh - 1, Math.ceil((cy + Rad) / GS));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const px = i * GS, py = j * GS, rx = px - cx, ry = py - cy, t = Math.hypot(rx, ry) / Rad; if (t >= 1) continue;
+    const k = (j * gw + i) * 2;
+    let f = (1 - t * t) * (1 - t * t), ux = 0, uy = 0;
+    if (tool === 'push') { ux = vx * f * (.3 + st * .9); uy = vy * f * (.3 + st * .9); }
+    else if (tool === 'grab') { f = t < .55 ? 1 : 1 - smooth(.55, 1, t); ux = vx * f; uy = vy * f; }
+    else if (tool === 'swirl') { const a = st * .09 * f, ca = Math.cos(a), sa = Math.sin(a); ux = rx * ca - ry * sa - rx; uy = rx * sa + ry * ca - ry; }
+    else if (tool === 'bloat' || tool === 'pinch') { const s2 = (tool === 'bloat' ? 1 : -1) * st * .05 * f; ux = rx * s2; uy = ry * s2; }
+    else if (tool === 'restore') { const m = 1 - st * .2 * f; D[k] = old[k] * m; D[k + 1] = old[k + 1] * m; continue; }
+    sampleD(old, px - ux, py - uy, tmp);
+    D[k] = tmp[0] - ux; D[k + 1] = tmp[1] - uy;
+  }
+  WARP.D = D; WARP.any = true;
+}
+let drawQ = false;
+function drawOut() {
+  if (!S.base) return;
+  const art = compose(S.base, 1), out = $('#out');
+  if (out.width !== art.width || out.height !== art.height) { out.width = art.width; out.height = art.height; }
+  out.getContext('2d').drawImage(art, 0, 0); S.ox = art.ox || 0; S.oy = art.oy || 0;
+}
+const queueDraw = () => { if (drawQ) return; drawQ = true; requestAnimationFrame(() => { drawQ = false; drawOut(); }); };
 function run(fresh) {
   const t0 = performance.now();
   if (fresh) { S.seed = (Math.random() * 1e9) >>> 0; S.gen++; store.set('paintsynth2.gen', S.gen); }
   store.set('paintsynth2.seed', S.seed); $('#seed').value = S.seed;
-  const art = render(), out = $('#out'); out.width = art.width; out.height = art.height; out.getContext('2d').drawImage(art, 0, 0);
+  S.base = render();
+  if (fresh || WARP.W !== S.base.width || WARP.H !== S.base.height) warpReset(S.base.width, S.base.height);
+  drawOut();
   if (fresh) newTitle();
   $('#gen').textContent = String(S.gen).padStart(4, '0');
   $('#ms').textContent = Math.round(performance.now() - t0);
@@ -637,24 +732,44 @@ const T1 = ['青', '灰', '降る', '肩', '谷', '水', '石', '紙片', '午�
 const T2 = ['の面', 'の記録', 'No.3', 'について', 'の重さ', 'の下', 'のかたまり', 'と白'];
 function newTitle() { const r = rng(hash(S.seed, 11)); S.title = pick(r, T1) + pick(r, T2); $('#outTitle').textContent = S.title; store.set('paintsynth2.title', S.title); }
 
+let palT;
+const palChanged = () => { savePal(); renderPalCards(); renderFlow(); clearTimeout(palT); palT = setTimeout(() => run(false), 60); };
 function renderPal() {
   const box = $('#swatches'); box.innerHTML = '';
   S.pal.forEach((c, i) => {
-    const b = el('button', 'sw-c'); b.type = 'button'; b.style.background = c; b.title = `${c} を外す`; b.setAttribute('aria-label', `${c} を外す`);
-    b.onclick = () => { if (S.pal.length <= 1) { toast('1色は残してください。'); return; } S.pal.splice(i, 1); savePal(); renderPal(); run(false); };
-    box.append(b);
+    const chip = el('div', 'chip'), lab = el('label', 'sw-c'); lab.style.background = c; lab.title = `${c} — 押すと色を変える`;
+    const inp = el('input'); inp.type = 'color'; inp.value = c; inp.setAttribute('aria-label', `${i + 1}番目の色 ${c} を変える`);
+    inp.addEventListener('input', () => { S.pal[i] = inp.value; lab.style.background = inp.value; palChanged(); });
+    const x = el('button', 'chip-x'); x.type = 'button'; x.textContent = '×'; x.title = `${c} を外す`; x.setAttribute('aria-label', `${c} を外す`);
+    x.onclick = () => { if (S.pal.length <= 1) { toast('1色は残してください。'); return; } S.pal.splice(i, 1); renderPal(); palChanged(); };
+    lab.append(inp); chip.append(lab, x); box.append(chip);
   });
   const add = el('label', 'sw-add'); add.textContent = '+'; add.title = '色を足す';
   const inp = el('input'); inp.type = 'color'; inp.value = '#38b8f0'; inp.setAttribute('aria-label', '色を足す');
-  inp.onchange = () => { S.pal.push(inp.value); savePal(); renderPal(); run(false); };
+  inp.addEventListener('change', () => { S.pal.push(inp.value); renderPal(); palChanged(); });
   add.append(inp); box.append(add);
+  renderPalCards();
+}
+function renderPalCards() {
+  const box = $('#palcards'), cur = JSON.stringify(S.pal); box.innerHTML = '';
+  Object.values(PALS).forEach(p => {
+    const b = el('button', 'palcard'); b.type = 'button'; b.setAttribute('aria-pressed', JSON.stringify(p.c) === cur);
+    const strip = el('span', 'strip'); p.c.forEach(c => { const i = el('i'); i.style.background = c; strip.append(i); });
+    const n = el('span'); n.textContent = p.name;
+    b.append(strip, n); b.onclick = () => { S.pal = p.c.slice(); renderPal(); palChanged(); };
+    box.append(b);
+  });
 }
 function renderColors() {
   const box = $('#colors'); box.innerHTML = '';
-  MCOLORS.forEach(([n, c]) => { const b = el('button'); b.type = 'button'; b.style.background = c; b.title = n; b.setAttribute('aria-label', n); b.setAttribute('aria-pressed', S.P.field.color === c); b.onclick = () => { S.P.field.color = c; saveP(); renderColors(); run(false); }; box.append(b); });
-  const add = el('label', 'sw-add'); add.textContent = '+'; add.title = '色を選ぶ';
-  const inp = el('input'); inp.type = 'color'; inp.value = S.P.field.color; inp.setAttribute('aria-label', '色を選ぶ');
-  inp.oninput = () => { S.P.field.color = inp.value; saveP(); renderColors(); run(false); };
+  const chipIn = (b, c, n) => { const s = el('span', 'c'); s.style.background = c; const t = el('span', 'n'); t.textContent = n; b.append(s, t); };
+  MCOLORS.forEach(([n, c]) => { const b = el('button'); b.type = 'button'; b.title = `${n} ${c}`; b.setAttribute('aria-pressed', S.P.field.color === c); chipIn(b, c, n); b.onclick = () => { S.P.field.color = c; saveP(); renderColors(); run(false); }; box.append(b); });
+  const own = !MCOLORS.some(m => m[1] === S.P.field.color), add = el('label'); add.title = '好きな色を選ぶ'; add.setAttribute('aria-pressed', own);
+  chipIn(add, own ? S.P.field.color : 'transparent', own ? S.P.field.color : '＋ 好きな色');
+  if (!own) add.querySelector('.c').style.borderBottom = '1px dashed var(--hair)';
+  const inp = el('input'); inp.type = 'color'; inp.value = S.P.field.color; inp.setAttribute('aria-label', '好きな色を選ぶ');
+  inp.addEventListener('input', () => { S.P.field.color = inp.value; add.querySelector('.c').style.background = inp.value; add.querySelector('.n').textContent = inp.value; saveP(); clearTimeout(palT); palT = setTimeout(() => run(false), 60); });
+  inp.addEventListener('change', () => renderColors());
   add.append(inp); box.append(add);
 }
 
@@ -662,6 +777,7 @@ function renderColors() {
 let liveT;
 function changed(path) {
   saveP();
+  if (path.startsWith('touch.')) { $('#out').classList.toggle('touch', S.P.touch.tool !== 'off'); return; }
   if (S.P.view.live !== 'on' && path !== 'view.live' && path !== 'engine') { renderFlow(); return; }
   clearTimeout(liveT);
   liveT = setTimeout(() => run(false), S.P.engine === 'matter' ? 120 : 40);
@@ -686,17 +802,48 @@ $$('.sl[data-path]').forEach(makeSlider);
 $$('.sw[data-path]').forEach(makeSwitch);
 const syncAll = () => { $$('[data-path]').forEach(d => d.sync && d.sync()); renderPal(); renderColors(); };
 
-const palSel = $('#palsel');
-{ const o = el('option'); o.value = ''; o.textContent = '読み込む…'; palSel.append(o); }
-Object.entries(PALS).forEach(([k, p]) => { const o = el('option'); o.value = k; o.textContent = p.name; palSel.append(o); });
-palSel.addEventListener('change', () => { const k = palSel.value; palSel.value = ''; if (!k) return; S.pal = PALS[k].c.slice(); savePal(); renderPal(); run(false); });
+/* 指の操作 */
+{
+  const out = $('#out'), ring = $('#ring');
+  let down = null, hold = 0;
+  const toArt = e => { const r = out.getBoundingClientRect(), k = out.width / r.width; return { x: (e.clientX - r.left) * k - (S.ox || 0), y: (e.clientY - r.top) * k - (S.oy || 0), k }; };
+  const showRing = e => {
+    if (S.P.touch.tool === 'off') { ring.style.display = 'none'; return; }
+    const r = out.getBoundingClientRect(), w = out.parentElement.getBoundingClientRect(), d = S.P.touch.size / 100 * Math.min(WARP.W, WARP.H) * r.width / out.width;
+    ring.style.display = 'block'; ring.style.width = ring.style.height = d + 'px'; ring.style.left = (e.clientX - w.left) + 'px'; ring.style.top = (e.clientY - w.top) + 'px';
+  };
+  const continuous = () => ['swirl', 'bloat', 'pinch', 'restore'].includes(S.P.touch.tool);
+  const tick = () => { if (!down) return; if (continuous()) { brush(down.x, down.y, 0, 0); queueDraw(); } hold = requestAnimationFrame(tick); };
+  out.classList.toggle('touch', S.P.touch.tool !== 'off');
+  out.addEventListener('pointerdown', e => {
+    if (S.P.touch.tool === 'off' || !WARP.D) return;
+    e.preventDefault(); out.setPointerCapture(e.pointerId);
+    WARP.undo.push(WARP.D.slice()); if (WARP.undo.length > 25) WARP.undo.shift();
+    down = toArt(e); showRing(e); cancelAnimationFrame(hold); hold = requestAnimationFrame(tick);
+  });
+  out.addEventListener('pointermove', e => {
+    showRing(e);
+    if (!down) return;
+    const p = toArt(e), dx = p.x - down.x, dy = p.y - down.y, len = Math.hypot(dx, dy);
+    if (!continuous()) {
+      const step = Math.max(2, S.P.touch.size / 100 * Math.min(WARP.W, WARP.H) * .12), n = Math.max(1, Math.ceil(len / step));
+      for (let i = 0; i < n; i++) brush(down.x + dx * i / n, down.y + dy * i / n, dx / n, dy / n);
+    }
+    down = p; queueDraw();
+  });
+  const up = () => { down = null; cancelAnimationFrame(hold); };
+  out.addEventListener('pointerup', up); out.addEventListener('pointercancel', up);
+  out.addEventListener('pointerleave', () => { if (!down) ring.style.display = 'none'; });
+  $('#undo').addEventListener('click', () => { if (!WARP.undo.length) { toast('戻せる操作はありません。'); return; } WARP.D = WARP.undo.pop(); WARP.any = WARP.D.some(v => v !== 0); drawOut(); });
+  $('#unwarp').addEventListener('click', () => { if (!WARP.any) return; WARP.undo.push(WARP.D.slice()); WARP.D = new Float32Array(WARP.D.length); WARP.any = false; drawOut(); toast('歪みを消しました。UNDO で戻せます。'); });
+}
 const patchSel = $('#patch');
 PATCHES.forEach((p, i) => { const o = el('option'); o.value = i; o.textContent = String(i + 1).padStart(2, '0') + '  ' + p.name; patchSel.append(o); });
 patchSel.value = S.patch;
 patchSel.addEventListener('change', () => {
   const p = PATCHES[+patchSel.value];
   S.patch = +patchSel.value; store.set('paintsynth2.patch', S.patch);
-  S.P = merge(DEFAULT, p.p); saveP();
+  S.P = merge(merge(DEFAULT, { touch: S.P.touch }), p.p); saveP();
   if (p.pal) { S.pal = PALS[p.pal].c.slice(); savePal(); }
   syncAll(); run(true);
 });
@@ -714,7 +861,7 @@ async function saveFile(filename, blob) {
 }
 const fname = ext => `paintsynth-${String(S.gen).padStart(4, '0')}.${ext}`;
 $('#png').addEventListener('click', () => $('#out').toBlob(b => saveFile(fname('png'), b)));
-$('#png2').addEventListener('click', () => { toast('2倍の大きさで描いています…'); setTimeout(() => render(2, false).toBlob(b => saveFile(fname('png'), b)), 30); });
+$('#png2').addEventListener('click', () => { toast('2倍の大きさで描いています…'); setTimeout(() => compose(render(2, false), 2).toBlob(b => saveFile(fname('png'), b)), 30); });
 $('#copy').addEventListener('click', () => $('#out').toBlob(async b => {
   try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast('画像をコピーしました。'); }
   catch (e) { toast('このブラウザではコピーできません。PNG で保存してください。'); }

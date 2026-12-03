@@ -29,7 +29,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 .flow .off{color:var(--mid)}
 .grid{display:grid;gap:14px;min-width:0}
 .g-main{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
-.g-board{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g-board{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media (max-width:980px){.g-main{grid-template-columns:minmax(0,1fr)}.g-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.g-board{grid-template-columns:minmax(0,1fr)}}
 .u{border:1px solid var(--rule);min-width:0;position:relative;display:flex;flex-direction:column}
@@ -50,6 +50,7 @@ select{background:var(--bg);border:1px solid var(--rule);padding:0 4px;border-ra
 /* 素材 */
 .srcview{border:1px solid var(--hair);background:var(--fill);display:grid;place-items:center;min-height:220px;position:relative}
 .srcview.drag{border-style:dashed;border-color:var(--ink)}
+.srcview.off{opacity:.85}
 .srcview canvas{max-width:100%;max-height:300px;display:block;image-rendering:auto}
 textarea#txt{width:100%;min-height:96px;border:1px solid var(--hair);padding:6px 8px;font-family:var(--serif);font-size:13.5px;line-height:1.7;resize:vertical;background:var(--bg);border-radius:0}
 textarea#txt:focus{outline:none;border-color:var(--ink)}
@@ -129,6 +130,7 @@ footer a{color:inherit}
   <section class="u" aria-labelledby="u0">
     <header><b id="u0">U0 SRC</b><span>素材</span></header>
     <div class="body">
+      <div class="sw" data-path="src.mode" data-label="素材" data-opts="mix:文字+画像|image:画像のみ|none:素材なし(自己発振)"></div>
       <div class="row">
         <div class="tabs" role="tablist" aria-label="素材の切り替え">
           <button type="button" role="tab" data-tab="A" aria-selected="true">src.A</button>
@@ -142,20 +144,24 @@ footer a{color:inherit}
           <option value="grad">GRAD 階調</option>
           <option value="grid">GRID 格子</option>
           <option value="rings">RINGS 同心円</option>
+          <option value="stripes">STRIPES 縞</option>
+          <option value="waves">WAVES 干渉波</option>
+          <option value="blobs">BLOBS 色の粒</option>
         </select>
-        <label class="tbtn" for="file">file…</label>
+        <label class="tbtn" for="file" id="fileBtn">file…</label>
         <input type="file" id="file" accept="image/*" hidden>
         <button type="button" class="tbtn" id="swap">A⇄B</button>
       </div>
       <div class="srcview" id="srcview" title="画像をドロップ / 貼り付け"><canvas id="srcCv" width="10" height="10"></canvas></div>
       <textarea id="txt" spellcheck="false" aria-label="TEXT で組む文字"></textarea>
       <div class="row mid"><span id="srcInfo"></span></div>
+      <p class="desc" id="srcHint" hidden></p>
       <div class="row"><span class="mid">palette</span><div class="pal" id="pal"></div></div>
     </div>
   </section>
 
   <section class="u" aria-labelledby="u9">
-    <header><b id="u9">U9 OUT</b><span>出力</span></header>
+    <header><b id="u9">OUT</b><span>出力</span></header>
     <div class="body">
       <div class="out-head">
         <h2 class="out-title" id="outTitle" title="押すと題が変わります"></h2>
@@ -206,27 +212,45 @@ footer a{color:inherit}
     <div class="sw" data-path="bo.pick" data-label="残し方" data-opts="edge:輪郭|light:明るい所|rand:くじ"></div>
     <div class="readout" data-readout="bo"></div>
   </div></section>
-  <section class="u"><header><b>U5 C+7</b><span>色ずらし</span></header><div class="body">
+  <section class="u"><header><b>U5 GRN</b><span>グラニュラー</span></header><div class="body">
+    <div class="sl" data-path="mix.grn" data-label="混ぜる量" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="grn.size" data-label="粒の大きさ px" data-min="2" data-max="96"></div>
+    <div class="sl" data-path="grn.density" data-label="密度 %" data-min="10" data-max="400" data-step="10"></div>
+    <div class="sl" data-path="grn.spray" data-label="散らし %" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="grn.pitch" data-label="ピッチ %" data-min="25" data-max="400" data-step="5"></div>
+    <div class="sw" data-path="grn.win" data-label="窓" data-opts="soft:ハン(ぼかし)|hard:矩形"></div>
+    <div class="readout" data-readout="grn"></div>
+  </div></section>
+  <section class="u"><header><b>U6 C+7</b><span>色ずらし</span></header><div class="body">
     <div class="sl" data-path="c7.amount" data-label="置換率 %" data-min="0" data-max="100"></div>
     <div class="sl" data-path="c7.n" data-label="N" data-min="1" data-max="24"></div>
     <div class="sw" data-path="c7.order" data-label="並べ方" data-opts="luma:明るさ|hue:色相"></div>
     <div class="sw" data-path="c7.lex" data-label="色見本" data-opts="src:素材|mix:素材+インク"></div>
     <div class="readout" data-readout="c7"></div>
   </div></section>
-  <section class="u"><header><b>U6 FORM</b><span>定型</span></header><div class="body">
+  <section class="u"><header><b>U7 CRSH</b><span>ビットクラッシュ</span></header><div class="body">
+    <div class="sl" data-path="crush.bits" data-label="ビット深度" data-min="1" data-max="8"></div>
+    <div class="sl" data-path="crush.rate" data-label="サンプル間引き" data-min="1" data-max="48"></div>
+    <div class="sw" data-path="crush.dir" data-label="間引く向き" data-opts="h:横|v:縦|2d:両方"></div>
+    <div class="sl" data-path="crush.jitter" data-label="ずれ %" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="crush.drive" data-label="ドライブ" data-min="0" data-max="100"></div>
+    <div class="sw" data-path="crush.over" data-label="あふれ" data-opts="clip:クリップ|wrap:折り返し"></div>
+    <div class="readout" data-readout="crush"></div>
+  </div></section>
+  <section class="u"><header><b>U8 FORM</b><span>定型</span></header><div class="body">
     <div class="sw" data-path="form.type" data-label="定型" data-opts="free:自由|bayer:網目|fs:誤差拡散|dot:網点|mosaic:モザイク"></div>
     <div class="sl" data-path="form.grain" data-label="粒 px" data-min="1" data-max="16"></div>
     <div class="sl" data-path="form.levels" data-label="階調" data-min="2" data-max="8"></div>
     <div class="sw" data-path="form.ink" data-label="インク" data-opts="color:色|mono:墨|duo:2色"></div>
     <div class="readout" data-readout="form"></div>
   </div></section>
-  <section class="u"><header><b>U7 MST</b><span>全体</span></header><div class="body">
+  <section class="u"><header><b>U9 MST</b><span>全体</span></header><div class="body">
     <div class="sl" data-path="master.bands" data-label="帯の数" data-min="1" data-max="16"></div>
     <div class="sl" data-path="master.ab" data-label="src.B 比 %" data-min="0" data-max="100"></div>
     <div class="sw" data-path="master.aspect" data-label="判型" data-opts="1x1:1:1|4x5:4:5|3x2:3:2|2x3:2:3|16x9:16:9"></div>
     <div class="sw"><span><label for="seed">種 <small>master.seed</small></label></span><input id="seed" type="text" inputmode="numeric"></div>
   </div></section>
-  <section class="u"><header><b>U8 VIEW</b><span>表示</span></header><div class="body">
+  <section class="u"><header><b>U10 VIEW</b><span>表示</span></header><div class="body">
     <div class="sw" data-path="view.dir" data-label="帯の向き" data-opts="h:横|v:縦"></div>
     <div class="sw" data-path="view.raw" data-label="紙片の縁" data-opts="on:見せる|off:隠す"></div>
     <div class="sw" data-path="view.live" data-label="即時反映" data-opts="on:on|off:off"></div>
@@ -238,8 +262,9 @@ footer a{color:inherit}
   <section class="u"><header><b>MEM</b><span>とっておいた絵 <span id="memCount">0</span></span></header>
     <div class="body"><div class="mem" id="mem"></div></div></section>
   <section class="u"><header><b>README</b><span>使い方</span></header><div class="body">
-    <p class="desc">画面を帯に分け、帯ごとに U1〜U4 の「混ぜる量」の比で作り方を抽選し、U5 色ずらし → U6 定型 の順に通して出力します。VERSYNTH の「行」が、ここでは「帯」です。</p>
-    <p class="desc">CUT = 紙片を切って貼る。FLD = A と B を折り目でつなぐ。MKV = 素材の色の並びの確率をたどって描く。BLK = 墨で塗り、目立つ所だけ残す。C+7 = 色見本を明るさ(または色相)順に並べ、N 色あとの色に置き換える(ウリポの N+7)。</p>
+    <p class="desc">画面を帯に分け、帯ごとに U1〜U5 の「混ぜる量」の比で作り方を抽選し、U6 色ずらし → U7 ビットクラッシュ → U8 定型 の順に通して出力します。VERSYNTH の「行」が、ここでは「帯」です。</p>
+    <p class="desc">CUT = 紙片を切って貼る。FLD = A と B を折り目でつなぐ。MKV = 素材の色の並びの確率をたどって描く。BLK = 墨で塗り、目立つ所だけ残す。GRN = 素材を小さな粒に切って撒きなおす(グラニュラー合成)。C+7 = 色見本を明るさ(または色相)順に並べ、N 色あとの色に置き換える(ウリポの N+7)。CRSH = ビット深度を落とし、画素を間引いて引き伸ばす。</p>
+    <p class="desc">U0 の「素材」で、文字+画像 / 画像のみ(文字の素材を使わない)/ 素材なし(種から模様を発振し、RUN のたびに作りなおす)を切り替えます。</p>
     <p class="desc">つまみを動かしても種は変わらないので、絵は少しずつ変わります。RUN で新しい種になります。素材は画像のドロップ・貼り付け・ファイル、または generate… から。素材・設定・メモリーはこのブラウザにだけ保存されます。</p>
   </div></section>
 </div>
@@ -267,25 +292,31 @@ const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1));
 
 /* ---------- 設定 ---------- */
 const DEFAULT = {
-  mix: { cut: 60, fold: 30, mk: 30, bo: 20 },
+  src: { mode: 'mix' },
+  mix: { cut: 60, fold: 30, mk: 30, bo: 20, grn: 25 },
   cut: { unit: 'strip', pieces: 5, zoom: 100 },
   fold: { pos: 50, jog: 10 },
   mk: { ctx: '2d', order: 2, cell: 4, k: 8 },
   bo: { keep: 18, cell: 16, pick: 'edge' },
+  grn: { size: 14, density: 120, spray: 25, pitch: 100, win: 'soft' },
   c7: { amount: 0, n: 7, order: 'luma', lex: 'src' },
+  crush: { bits: 8, rate: 1, dir: 'h', jitter: 0, drive: 0, over: 'clip' },
   form: { type: 'free', grain: 3, levels: 2, ink: 'color' },
   master: { bands: 8, ab: 50, aspect: '1x1' },
   view: { dir: 'h', raw: 'on', live: 'on' }
 };
 const PATCHES = [
   { name: '初期設定', p: {} },
-  { name: '切り貼り新聞', p: { mix: { cut: 100, fold: 0, mk: 0, bo: 15 }, cut: { unit: 'scissors', pieces: 7, zoom: 140 }, form: { type: 'fs', grain: 2, levels: 2, ink: 'mono' }, master: { bands: 6 } } },
-  { name: '壊れたテレビ', p: { mix: { cut: 20, fold: 60, mk: 70, bo: 0 }, mk: { ctx: 'row', order: 1, cell: 2, k: 6 }, fold: { jog: 40 }, master: { bands: 16 }, form: { type: 'free', ink: 'color' } } },
-  { name: 'ウリポ C+7', p: { mix: { cut: 40, fold: 40, mk: 0, bo: 0 }, c7: { amount: 100, n: 7, lex: 'mix', order: 'hue' }, master: { bands: 4 } } },
-  { name: '墨消しの詩', p: { mix: { cut: 0, fold: 0, mk: 0, bo: 100 }, bo: { keep: 12, cell: 12, pick: 'edge' }, form: { type: 'free', ink: 'mono' }, master: { bands: 3 } } },
-  { name: 'リソグラフ', p: { mix: { cut: 70, fold: 30, mk: 20, bo: 0 }, form: { type: 'dot', grain: 5, levels: 2, ink: 'duo' }, c7: { amount: 0 } } },
-  { name: 'マルコフ織物', p: { mix: { cut: 0, fold: 0, mk: 100, bo: 0 }, mk: { ctx: '2d', order: 3, cell: 6, k: 10 }, master: { bands: 1 }, form: { type: 'bayer', grain: 2, levels: 4, ink: 'color' } } },
-  { name: '縦書きの紙片', p: { mix: { cut: 80, fold: 20, mk: 0, bo: 30 }, cut: { unit: 'strip', pieces: 3 }, view: { dir: 'v' }, master: { aspect: '2x3', bands: 7 }, form: { type: 'mosaic', grain: 4, levels: 8, ink: 'color' } } }
+  { name: 'グラニュラー雲', p: { mix: { cut: 0, fold: 0, mk: 0, bo: 0, grn: 100 }, grn: { size: 18, density: 170, spray: 35, pitch: 100, win: 'soft' }, master: { bands: 1 } } },
+  { name: 'ビットクラッシュ', p: { mix: { cut: 40, fold: 40, mk: 20, bo: 0, grn: 30 }, crush: { bits: 2, rate: 8, dir: 'h', jitter: 40, drive: 30, over: 'wrap' }, master: { bands: 6 } } },
+  { name: '粒の放送事故', p: { mix: { cut: 0, fold: 30, mk: 30, bo: 0, grn: 70 }, grn: { size: 8, density: 130, spray: 80, pitch: 250, win: 'hard' }, crush: { bits: 3, rate: 3, dir: '2d', jitter: 70, drive: 0, over: 'clip' }, master: { bands: 12 } } },
+  { name: '切り貼り新聞', p: { mix: { cut: 100, fold: 0, mk: 0, bo: 15, grn: 0 }, cut: { unit: 'scissors', pieces: 7, zoom: 140 }, form: { type: 'fs', grain: 2, levels: 2, ink: 'mono' }, master: { bands: 6 } } },
+  { name: '壊れたテレビ', p: { mix: { cut: 20, fold: 60, mk: 70, bo: 0, grn: 0 }, mk: { ctx: 'row', order: 1, cell: 2, k: 6 }, fold: { jog: 40 }, master: { bands: 16 }, form: { type: 'free', ink: 'color' } } },
+  { name: 'ウリポ C+7', p: { mix: { cut: 40, fold: 40, mk: 0, bo: 0, grn: 0 }, c7: { amount: 100, n: 7, lex: 'mix', order: 'hue' }, master: { bands: 4 } } },
+  { name: '墨消しの詩', p: { mix: { cut: 0, fold: 0, mk: 0, bo: 100, grn: 0 }, bo: { keep: 12, cell: 12, pick: 'edge' }, form: { type: 'free', ink: 'mono' }, master: { bands: 3 } } },
+  { name: 'リソグラフ', p: { mix: { cut: 70, fold: 30, mk: 20, bo: 0, grn: 0 }, form: { type: 'dot', grain: 5, levels: 2, ink: 'duo' }, c7: { amount: 0 } } },
+  { name: 'マルコフ織物', p: { mix: { cut: 0, fold: 0, mk: 100, bo: 0, grn: 0 }, mk: { ctx: '2d', order: 3, cell: 6, k: 10 }, master: { bands: 1 }, form: { type: 'bayer', grain: 2, levels: 4, ink: 'color' } } },
+  { name: '縦書きの紙片', p: { mix: { cut: 80, fold: 20, mk: 0, bo: 30, grn: 0 }, cut: { unit: 'strip', pieces: 3 }, view: { dir: 'v' }, master: { aspect: '2x3', bands: 7 }, form: { type: 'mosaic', grain: 4, levels: 8, ink: 'color' } } }
 ];
 const merge = (a, b) => { const o = JSON.parse(JSON.stringify(a)); for (const k in b || {}) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) o[k] = merge(o[k] || {}, b[k]); else o[k] = b[k]; } return o; };
 const getP = (P, path) => path.split('.').reduce((o, k) => o[k], P);
@@ -314,9 +345,10 @@ const DEFAULT_TEXT = {
 };
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
-function genSource(kind, ab, text) {
+const PROC = ['noise', 'grad', 'grid', 'rings', 'stripes', 'waves', 'blobs'];
+function genSource(kind, ab, text, seed) {
   const w = 512, h = 512, c = canvas(w, h), g = c.getContext('2d');
-  const r = rng(hash(ab.charCodeAt(0), kind.length, 99));
+  const r = rng(seed != null ? seed : hash(ab.charCodeAt(0), kind.length, 99));
   if (kind === 'text' || kind === 'versynth') {
     g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, w, h);
     const lines = (text || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 12);
@@ -369,6 +401,25 @@ function genSource(kind, ab, text) {
     g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, w, h);
     const cx = w * (.3 + r() * .4), cy = h * (.3 + r() * .4), a = INKS[ri(r, 0, 10)], b = INKS[ri(r, 0, 10)];
     for (let rad = 720, i = 0; rad > 4; rad -= 18, i++) { g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.fillStyle = rgbs(i % 2 ? a : (i % 3 ? b : [244, 241, 234])); g.fill(); }
+  } else if (kind === 'stripes') {
+    g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, w, h);
+    g.save(); g.translate(w / 2, h / 2); g.rotate((ri(r, 0, 7) * 22.5) * Math.PI / 180);
+    for (let x = -w; x < w; ) { const sw = 4 + r() * 46; if (r() < .6) { g.fillStyle = rgbs(INKS[ri(r, 0, 11)]); g.fillRect(x, -h, sw, h * 2); } x += sw; }
+    g.restore();
+  } else if (kind === 'waves') {
+    const img = g.createImageData(w, h), d = img.data, c1 = INKS[ri(r, 0, 10)], c2 = INKS[ri(r, 0, 10)];
+    const f1 = .01 + r() * .05, f2 = .01 + r() * .05, f3 = .005 + r() * .03, a = 2 + r() * 8, cx = r() * w, cy = r() * h;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const v = (Math.sin(x * f1 + Math.sin(y * f2) * a) + Math.sin(Math.hypot(x - cx, y - cy) * f3 * 3)) / 4 + .5, i = (y * w + x) * 4;
+      for (let k = 0; k < 3; k++) d[i + k] = 244 + (c1[k] - 244) * Math.max(0, 1 - v * 2) + (c2[k] - 244) * Math.max(0, v * 2 - 1);
+      d[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  } else if (kind === 'blobs') {
+    g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'multiply';
+    const n = ri(r, 12, 60);
+    for (let i = 0; i < n; i++) { g.fillStyle = rgbs(INKS[ri(r, 0, 10)]); g.globalAlpha = .5 + r() * .5; g.beginPath(); g.ellipse(r() * w, r() * h, 8 + r() * 120, 8 + r() * 120, r() * 3, 0, Math.PI * 2); g.fill(); }
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   }
   return c;
 }
@@ -391,8 +442,14 @@ function setSourceCanvas(ab, c) {
   const g = c.getContext('2d', { willReadFrequently: true });
   S.src[ab] = { cv: c, w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height), pal: {} };
 }
+// 素材なし:種から模様を選んで発振する
+function procKind(ab) { return PROC[Math.floor(rng(hash(S.seed, ab.charCodeAt(0), 5))() * PROC.length)]; }
+function buildProc(ab) { setSourceCanvas(ab, genSource(procKind(ab), ab, '', hash(S.seed, ab.charCodeAt(0), 17))); }
+const isTextKind = k => k === 'text' || k === 'versynth';
 async function buildSource(ab) {
-  const def = S.srcDef[ab];
+  const def = S.srcDef[ab], mode = S.P.src.mode;
+  if (mode === 'none') { buildProc(ab); return; }
+  if (mode === 'image' && isTextKind(def.kind)) { setSourceCanvas(ab, genSource(ab === 'A' ? 'blobs' : 'waves', ab, '')); return; }
   if (def.kind === 'image' && def.url) {
     const img = await loadImg(def.url).catch(() => null);
     if (img) { setSourceCanvas(ab, fitCanvas(img)); return; }
@@ -414,6 +471,7 @@ function saveSrcDef() {
 }
 
 async function useImageFile(file) {
+  if (S.P.src.mode === 'none') { toast('「素材なし」のときは画像を使いません。U0 の素材を切り替えてください。'); return; }
   if (!file || !/^image\//.test(file.type)) { toast('画像ファイルを選んでください。'); return; }
   const url = URL.createObjectURL(file);
   const img = await loadImg(url).catch(() => null);
@@ -464,12 +522,12 @@ function drawCover(g, src, rect, W, H, dx = 0, dy = 0) {
 }
 
 /* ---------- オシレーター ---------- */
-const OSC = ['cut', 'fold', 'mk', 'bo'];
-const OSC_TAG = { cut: 'CUT', fold: 'FLD', mk: 'MKV', bo: 'BLK' };
+const OSC = ['cut', 'fold', 'mk', 'bo', 'grn'];
+const OSC_TAG = { cut: 'CUT', fold: 'FLD', mk: 'MKV', bo: 'BLK', grn: 'GRN' };
 function pickOsc(r) {
-  const m = S.P.mix, tot = m.cut + m.fold + m.mk + m.bo;
+  const m = S.P.mix, tot = OSC.reduce((a, o) => a + (m[o] || 0), 0);
   if (!tot) return 'cut';
-  let x = r() * tot; for (const o of OSC) { x -= m[o]; if (x < 0) return o; } return 'bo';
+  let x = r() * tot; for (const o of OSC) { x -= m[o] || 0; if (x < 0) return o; } return 'grn';
 }
 const pickSrc = r => (r() * 100 < S.P.master.ab ? 'B' : 'A');
 
@@ -520,6 +578,8 @@ function renderBand(b, rect, W, H) {
     if (raw) { g.strokeStyle = 'rgba(0,0,0,.55)'; g.setLineDash([4, 3]); g.beginPath(); if (h) { g.moveTo(rect.x + cut + .5, rect.y); g.lineTo(rect.x + cut + .5, rect.y + rect.h); } else { g.moveTo(rect.x, rect.y + cut + .5); g.lineTo(rect.x + rect.w, rect.y + cut + .5); } g.stroke(); g.setLineDash([]); }
   } else if (b.osc === 'mk') {
     markov(g, base, rect, W, H, r);
+  } else if (b.osc === 'grn') {
+    granular(g, base, rect, W, H, r);
   } else if (b.osc === 'bo') {
     drawCover(g, base, rect, W, H);
     blackout(g, b, rect, r);
@@ -563,6 +623,36 @@ function markov(g, src, rect, W, H, r) {
   S.mkBack = backs / (cw * ch);
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { g.fillStyle = rgbs(md.pal[out[y * cw + x]]); g.fillRect(rect.x + x * P.cell, rect.y + y * P.cell, P.cell, P.cell); }
 }
+
+/* グラニュラー:素材を小さな粒(窓をかけた断片)に切り、もとの場所の近くへ撒きなおす。
+   散らし = 取り出す位置のゆらぎ、ピッチ = 粒の中身の拡大縮小、密度 = 粒の数 */
+const GR = canvas(200, 200), GRg = GR.getContext('2d');
+function granular(g, src, rect, W, H, r) {
+  const P = S.P.grn, m = coverMap(src, W, H);
+  g.fillStyle = '#f4f1ea'; g.fillRect(rect.x, rect.y, rect.w, rect.h);
+  g.globalAlpha = .15; drawCover(g, src, rect, W, H); g.globalAlpha = 1;
+  const gs = P.size, n = Math.min(7000, Math.round(rect.w * rect.h / (gs * gs) * P.density / 100 * 1.6));
+  const spr = P.spray / 100;
+  for (let i = 0; i < n; i++) {
+    const d = Math.max(2, Math.round(gs * (.6 + r() * .8)));
+    const ox = rect.x + r() * rect.w, oy = rect.y + r() * rect.h;
+    let sx = (ox + m.ox) / m.s + gauss(r) * spr * src.w * .35, sy = (oy + m.oy) / m.s + gauss(r) * spr * src.h * .35;
+    sx = ((sx % src.w) + src.w) % src.w; sy = ((sy % src.h) + src.h) % src.h;
+    const ss = Math.max(1, d / m.s / (P.pitch / 100 * (.9 + r() * .2)));
+    GRg.globalCompositeOperation = 'source-over'; GRg.clearRect(0, 0, d, d);
+    GRg.drawImage(src.cv, Math.max(0, Math.min(src.w - ss, sx - ss / 2)), Math.max(0, Math.min(src.h - ss, sy - ss / 2)), Math.min(ss, src.w), Math.min(ss, src.h), 0, 0, d, d);
+    if (P.win === 'soft') {
+      const gr = GRg.createRadialGradient(d / 2, d / 2, 0, d / 2, d / 2, d / 2);
+      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.55, 'rgba(0,0,0,.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      GRg.globalCompositeOperation = 'destination-in'; GRg.fillStyle = gr; GRg.fillRect(0, 0, d, d);
+    }
+    g.globalAlpha = .65 + r() * .35;
+    g.drawImage(GR, 0, 0, d, d, Math.round(ox - d / 2), Math.round(oy - d / 2), d, d);
+  }
+  g.globalAlpha = 1;
+  S.grnCount = n;
+}
+function gauss(r) { const u = Math.max(1e-6, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 
 /* 墨消し:セルごとに目立ち度を測り、上位 keep% だけ残す。b.mask で手直しを覚える */
 function blackout(g, b, rect, r) {
@@ -613,6 +703,36 @@ function fxC7(img) {
   }
 }
 const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
+/* ビットクラッシュ:サンプル間引き(sample & hold)→ ドライブ(あふれはクリップか折り返し)→ ビット深度を落とす */
+function fxCrush(img, W, H) {
+  const P = S.P.crush, d = img.data; S.crushInfo = '';
+  if (P.bits >= 8 && P.rate <= 1 && !P.drive) return;
+  const r = rng(hash(S.seed, 313)), R2 = P.rate, jit = P.jitter / 100;
+  if (R2 > 1 || jit) {
+    const src = new Uint8ClampedArray(d);
+    const rowPh = new Int32Array(H), colPh = new Int32Array(W), rowSlip = new Int32Array(H);
+    let slip = 0;
+    for (let y = 0; y < H; y++) { rowPh[y] = Math.floor(r() * R2 * jit); if (r() < jit * .04) slip = Math.round((r() - .5) * W * jit * .3); if (r() < .05) slip = 0; rowSlip[y] = slip; }
+    for (let x = 0; x < W; x++) colPh[x] = Math.floor(r() * R2 * jit);
+    const hx = P.dir !== 'v', hy = P.dir !== 'h';
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let sx = x + rowSlip[y], sy = y;
+      if (hx) sx = Math.floor((sx + rowPh[y]) / R2) * R2 - rowPh[y];
+      if (hy) sy = Math.floor((y + colPh[x]) / R2) * R2 - colPh[x];
+      sx = ((sx % W) + W) % W; sy = Math.max(0, Math.min(H - 1, sy));
+      const i = (y * W + x) * 4, j = (sy * W + sx) * 4;
+      d[i] = src[j]; d[i + 1] = src[j + 1]; d[i + 2] = src[j + 2];
+    }
+  }
+  const gain = 1 + P.drive / 20, L = (1 << P.bits) - 1, wrap = P.over === 'wrap';
+  if (P.drive || P.bits < 8) for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) {
+    let v = (d[i + k] - 128) * gain + 128;
+    v = wrap ? ((v % 256) + 256) % 256 : clamp(v);
+    if (P.bits < 8) v = Math.round(v / 255 * L) / L * 255;
+    d[i + k] = v;
+  }
+  S.crushInfo = `${P.bits}bit (${(L + 1) ** 3 > 1e6 ? '16M' : (L + 1) ** 3} 色) · ÷${R2} ${P.dir} · drive ${P.drive} ${P.over}`;
+}
 const BAYER = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
 function fxForm(img, W, H) {
   const P = S.P.form, d = img.data;
@@ -678,6 +798,7 @@ function regen(fresh) {
   if (S.shapeKey !== shapeKey) { S.bands = S.bands.slice(0, n); S.bands.forEach(b => b.raw = null); S.shapeKey = shapeKey; }
   if (fresh) {
     S.seed = (Math.random() * 1e9) >>> 0; store.set('pixsynth.seed', S.seed); $('#seed').value = S.seed;
+    if (S.P.src.mode === 'none') { buildProc('A'); buildProc('B'); showSrc(); }
   }
   for (let i = 0; i < n; i++) {
     let b = S.bands[i];
@@ -698,7 +819,7 @@ function composite(W, H) {
   const g = cv.getContext('2d', { willReadFrequently: true }), n = S.P.master.bands;
   S.bands.slice(0, n).forEach((b, i) => { const r = bandRect(i, n, W, H); if (b.raw && b.raw.width === r.w && b.raw.height === r.h) g.putImageData(b.raw, r.x, r.y); });
   const img = g.getImageData(0, 0, W, H);
-  fxC7(img); fxForm(img, W, H);
+  fxC7(img); fxCrush(img, W, H); fxForm(img, W, H);
   g.putImageData(img, 0, 0);
   renderRail(); renderFlow(); renderReadouts(); renderMeta();
 }
@@ -719,15 +840,18 @@ function renderRail() {
 }
 function bar(v, n = 10) { const k = Math.round(v / 100 * n); return '█'.repeat(k) + '·'.repeat(n - k); }
 function renderFlow() {
-  const P = S.P, m = P.mix, tot = m.cut + m.fold + m.mk + m.bo || 1;
-  const cnt = { cut: 0, fold: 0, mk: 0, bo: 0 }; S.bands.slice(0, P.master.bands).forEach(b => cnt[b.osc]++);
+  const P = S.P, m = P.mix, tot = OSC.reduce((a, o) => a + (m[o] || 0), 0) || 1;
+  const cnt = { cut: 0, fold: 0, mk: 0, bo: 0, grn: 0 }; S.bands.slice(0, P.master.bands).forEach(b => cnt[b.osc]++);
   const on = (v, s) => `<span class="${v ? 'on' : 'off'}">${s}</span>`;
   const row = (o, tag, extra) => on(m[o], `${tag} ${bar(m[o] / tot * 100)} ${String(Math.round(m[o] / tot * 100)).padStart(3)}% ×${cnt[o]} ${extra}`.padEnd(46));
+  const mode = P.src.mode, pre = mode === 'none' ? 'osc' : mode === 'image' ? 'img' : 'src';
+  const crushOn = P.crush.bits < 8 || P.crush.rate > 1 || P.crush.drive;
   const lines = [
-    `src.A ─┐   ${row('cut', 'U1 CUT', `${P.cut.unit} ${P.cut.pieces}p`)} ─┐`,
-    `       ├──▶${row('fold', 'U2 FLD', `fold ${P.fold.pos}%`)} ─┼─▶ ${on(P.c7.amount, `U5 C+7 n=${P.c7.n} ${P.c7.amount}%`)} ─▶ ${on(P.form.type !== 'free' || P.form.ink !== 'color', `U6 ${P.form.type}/${P.form.ink}`)} ─▶ U9 OUT`,
-    `src.B ─┘   ${row('mk', 'U3 MKV', `o${P.mk.order} k${P.mk.k} ${P.mk.ctx}`)} ─┤`,
-    `  B=${String(P.master.ab).padStart(3)}%   ${row('bo', 'U4 BLK', `keep ${P.bo.keep}%`)} ─┘   bands ${P.master.bands} ${P.view.dir === 'h' ? '═ 横' : '║ 縦'} · ${P.master.aspect.replace('x', ':')} · seed ${S.seed}`
+    `${pre}.A ─┐   ${row('cut', 'U1 CUT', `${P.cut.unit} ${P.cut.pieces}p`)} ─┐`,
+    `       ├──▶${row('fold', 'U2 FLD', `fold ${P.fold.pos}%`)} ─┤`,
+    `${pre}.B ─┘   ${row('mk', 'U3 MKV', `o${P.mk.order} k${P.mk.k} ${P.mk.ctx}`)} ─┼─▶ ${on(P.c7.amount, `U6 C+7 ${P.c7.amount}%`)} ─▶ ${on(crushOn, `U7 CRSH ${P.crush.bits}b ÷${P.crush.rate}`)} ─▶ ${on(P.form.type !== 'free' || P.form.ink !== 'color', `U8 ${P.form.type}/${P.form.ink}`)} ─▶ OUT`,
+    `  B=${String(P.master.ab).padStart(3)}%   ${row('bo', 'U4 BLK', `keep ${P.bo.keep}%`)} ─┤`,
+    `  ${({ mix: '文字+画像', image: '画像のみ ', none: '素材なし ' })[mode]}  ${row('grn', 'U5 GRN', `${P.grn.size}px sp${P.grn.spray}`)} ─┘   bands ${P.master.bands} ${P.view.dir === 'h' ? '═ 横' : '║ 縦'} · ${P.master.aspect.replace('x', ':')} · seed ${S.seed}`
   ];
   $('#flow').innerHTML = lines.join('\n');
 }
@@ -739,6 +863,8 @@ function renderReadouts() {
   set('mk', `grid ${Math.ceil(W / P.mk.cell)}×${Math.ceil(H / P.mk.cell)} · backoff ${S.mkBack != null ? Math.round(S.mkBack * 100) + '%' : '—'}`);
   set('bo', `cell ${P.bo.cell}px · ${P.bo.pick} · keep ${P.bo.keep}%`);
   set('c7', S.c7info || 'off');
+  set('grn', `${S.grnCount != null ? S.grnCount + ' 粒/帯 · ' : ''}pitch ${P.grn.pitch}% · ${P.grn.win}`);
+  set('crush', S.crushInfo || 'off');
   set('form', S.formInfo || `${P.form.type} · grain ${P.form.grain} · lv ${P.form.levels}`);
 }
 function renderMeta() {
@@ -753,8 +879,16 @@ function showSrc() {
   const s = S.src[S.tab], def = S.srcDef[S.tab];
   if (!s) return;
   const c = $('#srcCv'); c.width = s.w; c.height = s.h; c.getContext('2d').drawImage(s.cv, 0, 0);
-  $('#srcInfo').textContent = `src.${S.tab} · ${def.kind}${def.name ? ' ' + def.name : ''} · ${s.w}×${s.h}`;
-  const isText = def.kind === 'text' || def.kind === 'versynth';
+  const mode = S.P.src.mode, subst = mode === 'image' && isTextKind(def.kind);
+  const kindLabel = mode === 'none' ? `self-osc ${procKind(S.tab)}` : subst ? `${S.tab === 'A' ? 'blobs' : 'waves'}(文字の代わり)` : def.kind + (def.name ? ' ' + def.name : '');
+  $('#srcInfo').textContent = `src.${S.tab} · ${kindLabel} · ${s.w}×${s.h}`;
+  const hint = $('#srcHint');
+  hint.hidden = mode === 'mix';
+  hint.textContent = mode === 'none' ? '素材なし:種から模様を発振します。RUN のたびに新しい素材になります。' : '画像のみ:文字の素材は使わず、代わりの模様を使います。';
+  $('#srcview').classList.toggle('off', mode === 'none');
+  $('#gensel').disabled = mode === 'none'; $('#fileBtn').style.opacity = mode === 'none' ? .4 : 1;
+  $$('#gensel option[value="text"], #gensel option[value="versynth"]').forEach(o => o.disabled = mode !== 'mix');
+  const isText = mode === 'mix' && isTextKind(def.kind);
   const ta = $('#txt'); ta.hidden = !isText; ta.value = isText ? (def.text || DEFAULT_TEXT[S.tab]) : '';
   const pal = $('#pal'); pal.innerHTML = '';
   palette(s, S.P.mk.k).forEach(c => { const i = el('i'); i.style.background = rgbs(c); i.title = rgbs(c); pal.append(i); });
@@ -763,12 +897,13 @@ function showSrc() {
 
 /* ---------- 部品(スライダー・スイッチ) ---------- */
 let liveT;
-const FX_ONLY = /^(c7|form)\./;
+const FX_ONLY = /^(c7|form|crush)\./;
 function changed(path) {
   saveP();
-  if (S.P.view.live !== 'on' && !/^view\./.test(path)) { renderFlow(); renderReadouts(); return; }
+  if (S.P.view.live !== 'on' && !/^(view|src)\./.test(path)) { renderFlow(); renderReadouts(); return; }
   clearTimeout(liveT);
-  liveT = setTimeout(() => {
+  liveT = setTimeout(async () => {
+    if (path === 'src.mode') { await buildSource('A'); await buildSource('B'); showSrc(); invalidate(); regen(false); return; }
     if (FX_ONLY.test(path)) composite();
     else if (path === 'view.live') { renderFlow(); }
     else { S.bands.forEach(b => { if (!b.held) b.raw = null; }); regen(false); }
@@ -800,7 +935,8 @@ PATCHES.forEach((p, i) => { const o = el('option'); o.value = i; o.textContent =
 patchSel.value = S.patch;
 patchSel.addEventListener('change', () => {
   S.patch = +patchSel.value; store.set('pixsynth.patch', S.patch);
-  S.P = merge(DEFAULT, PATCHES[S.patch].p); saveP(); syncAll();
+  const mode = S.P.src.mode;
+  S.P = merge(DEFAULT, PATCHES[S.patch].p); S.P.src.mode = mode; saveP(); syncAll();
   S.bands.forEach(b => b.held = false);
   regen(true); showSrc();
 });
@@ -810,6 +946,7 @@ $$('.tabs button').forEach(b => b.addEventListener('click', () => { S.tab = b.da
 $('#gensel').addEventListener('change', async e => {
   const kind = e.target.value; e.target.value = '';
   if (!kind) return;
+  if (S.P.src.mode === 'image' && isTextKind(kind)) { toast('「画像のみ」では文字の素材は使えません。'); return; }
   let text;
   if (kind === 'versynth') { text = versynthPoem(); if (!text) { toast('VERSYNTH にとっておいた詩がまだありません。'); return; } }
   S.srcDef[S.tab] = { kind, text: text || (kind === 'text' ? (S.srcDef[S.tab].text || DEFAULT_TEXT[S.tab]) : '') };
@@ -832,7 +969,7 @@ function invalidate() { S.bands.forEach(b => { if (!b.held) b.raw = null; }); }
 $('#go').addEventListener('click', () => regen(true));
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); regen(true); } });
 $('#seed').value = S.seed;
-$('#seed').addEventListener('change', e => { const v = parseInt(e.target.value, 10); if (isNaN(v)) return; S.seed = v >>> 0; store.set('pixsynth.seed', S.seed); S.bands.forEach(b => { if (!b.held) { b.seed = 0; b.raw = null; } }); regen(false); });
+$('#seed').addEventListener('change', e => { const v = parseInt(e.target.value, 10); if (isNaN(v)) return; S.seed = v >>> 0; store.set('pixsynth.seed', S.seed); if (S.P.src.mode === 'none') { buildProc('A'); buildProc('B'); showSrc(); } S.bands.forEach(b => { if (!b.held) { b.seed = 0; b.raw = null; } }); regen(false); });
 $('#outTitle').addEventListener('click', newTitle);
 
 // 墨消しの帯を押すと、そのセルの墨を外す / 塗る

@@ -114,6 +114,8 @@ footer{margin-top:14px;border-top:1px solid var(--rule);padding-top:6px;color:va
 footer a{color:inherit}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:3px 10px;display:none;z-index:20;max-width:calc(100% - 32px)}
 .toast.show{display:block}
+.filebtn{position:relative;overflow:hidden;display:inline-block}
+.filebtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
 </style>
 </head>
 <body>
@@ -148,8 +150,7 @@ footer a{color:inherit}
           <option value="waves">WAVES モアレ</option>
           <option value="scope">SCOPE 波形</option>
         </select>
-        <label class="tbtn" for="file" id="fileBtn">file…</label>
-        <input type="file" id="file" accept="image/*" hidden>
+        <label class="tbtn filebtn" id="fileBtn">写真・画像…<input type="file" id="file" accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp,.gif"></label>
         <button type="button" class="tbtn" id="swap">A⇄B</button>
       </div>
       <div class="srcview" id="srcview" title="画像をドロップ / 貼り付け"><canvas id="srcCv" width="10" height="10"></canvas></div>
@@ -488,11 +489,12 @@ function saveSrcDef() {
 
 async function useImageFile(file) {
   if (S.P.src.mode === 'none') { toast('「素材なし」のときは画像を使いません。U0 の素材を切り替えてください。'); return; }
-  if (!file || !/^image\//.test(file.type)) { toast('画像ファイルを選んでください。'); return; }
+  if (!file) return;
+  if (file.type && !/^image\//.test(file.type)) { toast('画像ファイルを選んでください。'); return; }
   const url = URL.createObjectURL(file);
   const img = await loadImg(url).catch(() => null);
   URL.revokeObjectURL(url);
-  if (!img) { toast('画像を読めませんでした。'); return; }
+  if (!img) { toast(/hei[cf]/i.test(file.type + file.name) ? 'HEIC 形式はこのブラウザで読めません。JPEG で書き出すか、スクリーンショットを使ってください。' : '画像を読めませんでした。'); return; }
   const c = fitCanvas(img);
   S.srcDef[S.tab] = { kind: 'image', url: c.toDataURL('image/jpeg', .88), name: file.name };
   saveSrcDef();

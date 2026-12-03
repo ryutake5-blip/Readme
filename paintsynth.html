@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PAINTSYNTH</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 基板の画面(VERSYNTH / PIXSYNTH / PLOTSYNTH と同じ)。画風は2つ:
+   SLIP  = 切り紙の形をクレヨン・水彩・カプセル・白い抜きで重ねる
+   MATTER = 単色の画面に、厚く盛った絵具の起伏を高さの地図として作り、光を当てて陰をつける */
+:root{
+  --bg:#ffffff; --ink:#000000; --mid:#6f6f6f; --rule:#000000; --hair:#cfcfcf; --fill:#f2f2f2;
+  --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Menlo,Consolas,"Osaka-Mono","MS Gothic",monospace;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif;
+}
+@media (prefers-color-scheme: dark){ :root{ --bg:#000000; --ink:#ffffff; --mid:#8c8c8c; --rule:#ffffff; --hair:#3a3a3a; --fill:#141414; color-scheme:dark; } }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:12.5px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 48px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:1px dashed var(--ink);outline-offset:2px}
+.hdr{display:flex;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:14px}
+.hdr h1{font-size:12.5px;font-weight:700;margin:0;letter-spacing:.08em}
+.hdr .kv{display:flex;gap:4px 16px;flex-wrap:wrap;color:var(--mid)}
+.hdr .kv b{color:var(--ink);font-weight:400}
+.hdr a{color:var(--mid)}
+.flow{border:1px solid var(--rule);padding:10px 12px;margin:0 0 14px;overflow-x:auto}
+.flow pre{margin:0;font:inherit;line-height:1.45;white-space:pre}
+.flow .on{font-weight:700}.flow .off{color:var(--mid)}
+.flow i{font-style:normal}
+.grid{display:grid;gap:14px;min-width:0}
+.g-main{grid-template-columns:minmax(0,4fr) minmax(0,7fr)}
+.g-board{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:14px}
+.g-foot{grid-template-columns:minmax(0,7fr) minmax(0,5fr);margin-top:14px}
+@media (max-width:980px){.g-main,.g-foot{grid-template-columns:minmax(0,1fr)}.g-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.g-board{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.u{border:1px solid var(--rule);min-width:0;position:relative;display:flex;flex-direction:column}
+.u[hidden]{display:none}
+.u > header{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--rule);padding:3px 8px;background:var(--fill)}
+.u > header b{font-weight:700;letter-spacing:.06em}
+.u > header span{color:var(--mid)}
+.u .body{padding:8px;display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.u::before,.u::after{content:"";position:absolute;width:5px;height:5px;border:1px solid var(--rule);border-radius:50%;background:var(--bg);top:-3px}
+.u::before{left:10px}.u::after{right:10px}
+.tbtn{background:var(--bg);border:1px solid var(--rule);padding:0 8px;cursor:pointer;border-radius:0}
+.tbtn:hover{background:var(--fill)}
+.tbtn:active{background:var(--ink);color:var(--bg)}
+select{background:var(--bg);border:1px solid var(--rule);padding:0 4px;border-radius:0;max-width:100%}
+.desc{color:var(--mid);margin:2px 0}
+.swatches{display:flex;flex-wrap:wrap;gap:4px}
+.sw-c{width:28px;height:28px;border:1px solid var(--rule);cursor:pointer;padding:0;position:relative}
+.sw-c:hover::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff}
+.sw-add{width:28px;height:28px;border:1px dashed var(--rule);display:grid;place-items:center;cursor:pointer;position:relative;overflow:hidden}
+.sw-add input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.colors{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.colors button{width:28px;height:28px;border:1px solid var(--rule);cursor:pointer;padding:0}
+.colors button[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
+.out-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;border-bottom:1px dashed var(--hair);padding-bottom:6px;margin-bottom:8px}
+.out-title{font-family:var(--serif);font-size:18px;font-weight:400;margin:0;cursor:pointer}
+#outMeta{color:var(--mid)}
+.cv-wrap{border:1px solid var(--rule);line-height:0;display:flex;justify-content:center;background:var(--fill)}
+#out{max-width:100%;max-height:80vh;height:auto;display:block}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.acts .tbtn{padding:2px 10px}
+#go{background:var(--ink);color:var(--bg)}
+#go:hover{opacity:.85}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;grid-template-areas:"lab val" "rng rng";column-gap:6px;margin:2px 0}
+.sl label{grid-area:lab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl label small,.sw > span:first-child small{color:var(--mid);font-size:inherit}
+.sl output{grid-area:val;text-align:right;font-variant-numeric:tabular-nums}
+.sl input{grid-area:rng}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}
+input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:7px;height:12px;background:var(--ink);margin-top:-6px;border:0;border-radius:0}
+input[type=range]::-moz-range-thumb{width:7px;height:12px;background:var(--ink);border:0;border-radius:0}
+.sw{display:flex;flex-wrap:wrap;gap:0 10px;align-items:center;margin:2px 0}
+.sw > span:first-child{width:100%}
+.sw > label{cursor:pointer;white-space:nowrap;color:var(--mid)}
+.sw > label::before{content:"( ) "}
+.sw > label:has(input:checked){color:var(--ink)}
+.sw > label:has(input:checked)::before{content:"(•) "}
+.sw input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
+.sw label:has(input:focus-visible){outline:1px dashed var(--ink)}
+#seed{border:0;border-bottom:1px solid var(--ink);width:8em;padding:0 2px;background:none;border-radius:0}
+.readout{margin-top:auto;padding-top:6px;border-top:1px dotted var(--hair);color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.mem figure{margin:0;border:1px solid var(--hair);padding:4px;display:flex;flex-direction:column;gap:3px}
+.mem img{width:100%;display:block;cursor:pointer}
+.mem figcaption{font-family:var(--serif);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mem .foot{display:flex;gap:8px;color:var(--mid);flex-wrap:wrap}
+.linkbtn{background:none;border:0;padding:0;cursor:pointer;color:var(--ink);text-decoration:underline;font:inherit}
+footer{margin-top:14px;border-top:1px solid var(--rule);padding-top:6px;color:var(--mid);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+footer a{color:inherit}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:3px 10px;display:none;z-index:20;max-width:calc(100% - 32px)}
+.toast.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hdr">
+  <h1>PAINTSYNTH / PAINTING SYNTHESIZER</h1>
+  <div class="kv"><span>gen <b id="gen">0000</b></span><span><b id="ms">—</b> ms</span><span>Ctrl+Enter = RUN</span><a href="pixsynth.html">→ PIXSYNTH</a><a href="plotsynth.html">→ PLOTSYNTH</a><a href="index.html">→ VERSYNTH</a></div>
+</div>
+
+<div class="flow" aria-label="信号の流れ"><pre id="flow"></pre></div>
+
+<div class="grid g-main">
+  <div class="col">
+    <section class="u"><header><b>U0 ENG</b><span>画風と色</span></header><div class="body">
+      <div class="sw" data-path="engine" data-label="画風" data-opts="slip:紙片(SLIP)|matter:物質(MATTER)"></div>
+      <div class="sw"><span>preset</span><select id="patch" aria-label="プリセット"></select></div>
+      <div data-engine="slip">
+        <span>パレット <small class="desc">押すと外す</small></span>
+        <div class="swatches" id="swatches"></div>
+        <div class="sw"><span>色見本 <small>pal</small></span><select id="palsel" aria-label="パレット"></select></div>
+      </div>
+      <div data-engine="matter">
+        <span>絵具の色 <small class="desc">field.color</small></span>
+        <div class="colors" id="colors"></div>
+      </div>
+      <div class="readout" id="engInfo"></div>
+    </div></section>
+    <section class="u"><header><b>U6 VIEW</b><span>判型と展示</span></header><div class="body">
+      <div class="sw" data-path="view.aspect" data-label="判型" data-opts="3x4:3:4|2x3:2:3|4x5:4:5|1x1:1:1|4x3:4:3"></div>
+      <div class="sw" data-path="view.frame" data-label="展示" data-opts="none:絵だけ|wall:壁に掛ける"></div>
+      <div class="sw" data-path="view.live" data-label="即時反映" data-opts="on:on|off:off"></div>
+      <div class="sw"><span><label for="seed">種 <small>master.seed</small></label></span><input id="seed" type="text" inputmode="numeric"></div>
+    </div></section>
+  </div>
+
+  <section class="u"><header><b>OUT</b><span>出力</span></header><div class="body">
+    <div class="out-head"><h2 class="out-title" id="outTitle" title="押すと題が変わります"></h2><span id="outMeta"></span></div>
+    <div class="cv-wrap"><canvas id="out" width="750" height="1000" aria-label="合成した絵"></canvas></div>
+    <div class="acts">
+      <button type="button" class="tbtn" id="go">RUN もう一度</button>
+      <button type="button" class="tbtn" id="store">STORE とっておく</button>
+      <button type="button" class="tbtn" id="png">PNG</button>
+      <button type="button" class="tbtn" id="png2">PNG ×2</button>
+      <button type="button" class="tbtn" id="copy">COPY</button>
+    </div>
+  </div></section>
+</div>
+
+<div class="grid g-board">
+  <!-- SLIP -->
+  <section class="u" data-engine="slip"><header><b>U1 COMP</b><span>構図</span></header><div class="body">
+    <div class="sl" data-path="comp.width" data-label="柱の幅 %" data-min="4" data-max="45"></div>
+    <div class="sl" data-path="comp.height" data-label="柱の高さ %" data-min="30" data-max="95"></div>
+    <div class="sl" data-path="comp.angle" data-label="傾き °" data-min="-45" data-max="45"></div>
+    <div class="sl" data-path="comp.jitter" data-label="向きの乱れ °" data-min="0" data-max="90"></div>
+    <div class="sw" data-path="comp.blend" data-label="重ね方" data-opts="multiply:透ける|normal:不透明"></div>
+    <div class="readout" data-readout="comp"></div>
+  </div></section>
+  <section class="u" data-engine="slip"><header><b>U2 CRY</b><span>クレヨン</span></header><div class="body">
+    <div class="sl" data-path="crayon.n" data-label="紙片の数" data-min="0" data-max="120"></div>
+    <div class="sl" data-path="crayon.len" data-label="長さ" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="crayon.width" data-label="幅" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="crayon.grain" data-label="ざらつき" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="crayon.fade" data-label="かすれ" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="crayon.notch" data-label="かじり %" data-min="0" data-max="100"></div>
+    <div class="readout" data-readout="crayon"></div>
+  </div></section>
+  <section class="u" data-engine="slip"><header><b>U3 WASH</b><span>水彩</span></header><div class="body">
+    <div class="sl" data-path="wash.n" data-label="面の数" data-min="0" data-max="80"></div>
+    <div class="sl" data-path="wash.len" data-label="長さ" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="wash.width" data-label="幅" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="wash.mottle" data-label="にじみ・むら" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="wash.grad" data-label="濃淡の傾き" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="wash.alpha" data-label="濃さ %" data-min="10" data-max="100"></div>
+    <div class="readout" data-readout="wash"></div>
+  </div></section>
+  <section class="u" data-engine="slip"><header><b>U4 CAPS</b><span>カプセル</span></header><div class="body">
+    <div class="sl" data-path="caps.n" data-label="本数" data-min="0" data-max="40"></div>
+    <div class="sl" data-path="caps.len" data-label="長さ" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="caps.width" data-label="太さ" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="caps.white" data-label="白の割合 %" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="caps.shine" data-label="光の筋" data-min="0" data-max="100"></div>
+    <div class="readout" data-readout="caps"></div>
+  </div></section>
+  <section class="u" data-engine="slip"><header><b>U5 CUT</b><span>白い抜き</span></header><div class="body">
+    <div class="sl" data-path="cut.pipes" data-label="白い曲線" data-min="0" data-max="12"></div>
+    <div class="sl" data-path="cut.pw" data-label="曲線の太さ" data-min="2" data-max="60"></div>
+    <div class="sl" data-path="cut.holes" data-label="丸い抜き" data-min="0" data-max="30"></div>
+    <div class="sl" data-path="cut.hs" data-label="抜きの大きさ" data-min="5" data-max="100"></div>
+    <div class="readout" data-readout="cut"></div>
+  </div></section>
+  <!-- MATTER -->
+  <section class="u" data-engine="matter"><header><b>U1 FIELD</b><span>地と光</span></header><div class="body">
+    <div class="sl" data-path="field.ground" data-label="地の暗さ" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="field.light" data-label="光の強さ" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="field.angle" data-label="光の向き °" data-min="-90" data-max="90"></div>
+    <div class="sl" data-path="field.spot" data-label="照明のむら" data-min="0" data-max="100"></div>
+    <div class="readout" data-readout="field"></div>
+  </div></section>
+  <section class="u" data-engine="matter"><header><b>U2 MASS</b><span>塊の形</span></header><div class="body">
+    <div class="sw" data-path="mass.shape" data-label="形" data-opts="band:上の帯|arch:肩のある塊|valley:谷をはさむ二つ|patch:上の雲|full:全面|none:なし"></div>
+    <div class="sl" data-path="mass.cover" data-label="広がり %" data-min="5" data-max="95"></div>
+    <div class="sl" data-path="mass.edge" data-label="縁の崩れ" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="mass.density" data-label="詰まり" data-min="0" data-max="100"></div>
+    <div class="readout" data-readout="mass"></div>
+  </div></section>
+  <section class="u" data-engine="matter"><header><b>U3 RELIEF</b><span>起伏</span></header><div class="body">
+    <div class="sl" data-path="relief.crumb" data-label="粒の大きさ" data-min="2" data-max="40"></div>
+    <div class="sl" data-path="relief.height" data-label="盛り上がり" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="relief.comma" data-label="こぼれた粒" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="relief.scatter" data-label="下まで散る粒" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="relief.smear" data-label="なでつけ" data-min="0" data-max="100"></div>
+    <div class="readout" data-readout="relief"></div>
+  </div></section>
+  <section class="u" data-engine="matter"><header><b>U4 DRIP</b><span>垂れ</span></header><div class="body">
+    <div class="sl" data-path="drip.n" data-label="垂れの数" data-min="0" data-max="200"></div>
+    <div class="sl" data-path="drip.len" data-label="長さ" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="drip.width" data-label="太さ" data-min="1" data-max="20"></div>
+    <div class="readout" data-readout="drip"></div>
+  </div></section>
+  <section class="u" data-engine="matter"><header><b>U5 RAIN</b><span>筋</span></header><div class="body">
+    <div class="sl" data-path="rain.n" data-label="筋の量" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="rain.angle" data-label="角度 °" data-min="-45" data-max="45"></div>
+    <div class="sl" data-path="rain.len" data-label="長さ" data-min="2" data-max="100"></div>
+    <div class="sl" data-path="rain.tint" data-label="色の差" data-min="0" data-max="100"></div>
+    <div class="readout" data-readout="rain"></div>
+  </div></section>
+</div>
+
+<div class="grid g-foot">
+  <section class="u"><header><b>MEM</b><span>とっておいた絵 <span id="memCount">0</span></span></header>
+    <div class="body"><div class="mem" id="mem"></div></div></section>
+  <section class="u"><header><b>README</b><span>使い方</span></header><div class="body">
+    <p class="desc">SLIP(紙片)は、構図の柱に沿って水彩の面 → クレヨンの紙片 → カプセル → 白い抜き の順に重ねます。</p>
+    <p class="desc">MATTER(物質)は、塊の形から高さの地図を作り、粒・こぼれた粒・垂れ・筋を足してから、光を当てて陰をつけます。色は1色で、地の暗さで塊と地の明暗差を決めます。</p>
+    <p class="desc">つまみを動かしても種は変わりません。RUN で新しい種になります。設定とメモリーはこのブラウザにだけ保存されます。</p>
+  </div></section>
+</div>
+
+<footer><span>paintsynth</span><span>外部ライブラリ・Webフォントなし · <a href="pixsynth.html">pixsynth</a> · <a href="plotsynth.html">plotsynth</a> · <a href="index.html">versynth</a></span></footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const el = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+let toastT;
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
+
+/* ---------- 乱数・雑音・色 ---------- */
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function hash(...n) { let h = 2166136261; for (const x of n) { h ^= x; h = Math.imul(h, 16777619); h ^= h >>> 13; } return h >>> 0; }
+const gauss = r => { const u = Math.max(1e-6, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+const D2R = Math.PI / 180, clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+function noiseOf(seed) {
+  const r = rng(seed), T = new Float32Array(65536); for (let i = 0; i < 65536; i++) T[i] = r();
+  const v = (x, y) => {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const i0 = ix & 255, i1 = (ix + 1) & 255, j0 = (iy & 255) << 8, j1 = ((iy + 1) & 255) << 8;
+    const a = T[j0 + i0], b = T[j0 + i1], c = T[j1 + i0], d = T[j1 + i1], top = a + (b - a) * sx;
+    return top + (c + (d - c) * sx - top) * sy;
+  };
+  const f = (x, y) => (v(x, y) + v(x * 2.03 + 17, y * 2.03 + 5) * .5 + v(x * 4.1 + 41, y * 4.1 + 13) * .25) / 1.75;
+  f.v = v;
+  return f;
+}
+const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const rgb2hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+const rgba = (h, a) => { const c = hex2rgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+const shade = (h, k) => rgb2hex(hex2rgb(h).map(v => k > 0 ? v + (255 - v) * k : v * (1 + k)));
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+/* ---------- 設定 ---------- */
+const PALS = {
+  crayon: { name: 'クレヨン(紺・青緑・赤・淡色)', c: ['#1240a8', '#13809a', '#f01a12', '#a01a5a', '#d8ecd0', '#fbd8cc', '#f8f6d0'] },
+  wash: { name: '水彩(青緑・黄緑・空色・鮭色)', c: ['#2f8f9a', '#3f8f5a', '#c8d860', '#f4f0b0', '#8cc8e8', '#38b8f0', '#f09080', '#a8b8f8'] },
+  ink: { name: '墨と朱', c: ['#1a1a1a', '#555555', '#c8321e', '#e8e4dc'] }
+};
+const MCOLORS = [['群青', '#4a7cc4'], ['コバルト', '#1f78c8'], ['灰', '#76797b'], ['灰紫', '#7d7f8d'], ['墨', '#34363a'], ['赤土', '#8a4a3a'], ['黄土', '#b08a4a'], ['白', '#d8d6d0']];
+const DEFAULT = {
+  engine: 'slip',
+  comp: { width: 18, height: 62, angle: 25, jitter: 20, blend: 'multiply' },
+  crayon: { n: 24, len: 50, width: 34, grain: 50, fade: 70, notch: 20 },
+  wash: { n: 0, len: 45, width: 60, mottle: 55, grad: 60, alpha: 70 },
+  caps: { n: 0, len: 35, width: 30, white: 30, shine: 70 },
+  cut: { pipes: 0, pw: 14, holes: 0, hs: 40 },
+  field: { color: '#4a7cc4', ground: 70, light: 80, angle: -30, spot: 50 },
+  mass: { shape: 'arch', cover: 62, edge: 50, density: 70 },
+  relief: { crumb: 9, height: 70, comma: 30, scatter: 10, smear: 0 },
+  drip: { n: 70, len: 70, width: 4 },
+  rain: { n: 0, angle: 10, len: 30, tint: 30 },
+  view: { aspect: '3x4', frame: 'none', live: 'on' }
+};
+const PATCHES = [
+  { name: '紙片 — クレヨン', pal: 'crayon', p: { view: { aspect: '2x3' } } },
+  { name: '紙片 — 水彩とカプセル', pal: 'wash', p: { comp: { width: 22, height: 66, angle: 22, jitter: 40, blend: 'multiply' }, crayon: { n: 0 }, wash: { n: 30, len: 42, width: 62, mottle: 55, grad: 70, alpha: 62 }, caps: { n: 9, len: 30, width: 28, white: 35, shine: 75 }, cut: { pipes: 2, pw: 12, holes: 4, hs: 30 }, view: { aspect: '4x5' } } },
+  { name: '紙片 — 両方を重ねる', pal: 'wash', p: { comp: { width: 20, height: 70, angle: 12, jitter: 35 }, crayon: { n: 14, width: 30 }, wash: { n: 18 }, caps: { n: 5 }, cut: { pipes: 1, holes: 3 }, view: { aspect: '2x3' } } },
+  { name: '物質 — 肩のある塊と垂れ', p: { engine: 'matter', field: { color: '#4a7cc4', ground: 72, light: 80, angle: -25, spot: 45 }, mass: { shape: 'arch', cover: 64, edge: 45, density: 75 }, relief: { crumb: 9, height: 75, comma: 35, scatter: 8, smear: 0 }, drip: { n: 90, len: 80, width: 4 }, rain: { n: 0 }, view: { frame: 'wall' } } },
+  { name: '物質 — 一面の青と上の起伏', p: { engine: 'matter', field: { color: '#1f78c8', ground: 0, light: 60, angle: -10, spot: 40 }, mass: { shape: 'patch', cover: 40, edge: 85, density: 35 }, relief: { crumb: 16, height: 18, comma: 6, scatter: 2, smear: 80 }, drip: { n: 0 }, rain: { n: 0 }, view: { frame: 'wall' } } },
+  { name: '物質 — 灰の降下', p: { engine: 'matter', field: { color: '#76797b', ground: 18, light: 75, angle: -15, spot: 55 }, mass: { shape: 'band', cover: 26, edge: 60, density: 85 }, relief: { crumb: 8, height: 65, comma: 80, scatter: 45, smear: 30 }, drip: { n: 0 }, rain: { n: 45, angle: 3, len: 25, tint: 25 }, view: { frame: 'wall' } } },
+  { name: '物質 — 谷をはさむ灰', p: { engine: 'matter', field: { color: '#7d7f8d', ground: 25, light: 75, angle: -20, spot: 50 }, mass: { shape: 'valley', cover: 70, edge: 55, density: 80 }, relief: { crumb: 9, height: 70, comma: 45, scatter: 15, smear: 30 }, drip: { n: 25, len: 40, width: 2 }, rain: { n: 80, angle: 18, len: 35, tint: 45 }, view: { frame: 'wall' } } }
+];
+const merge = (a, b) => { const o = JSON.parse(JSON.stringify(a)); for (const k in b || {}) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) o[k] = merge(o[k] || {}, b[k]); else o[k] = b[k]; } return o; };
+const getP = (P, path) => path.split('.').reduce((o, k) => o[k], P);
+const setP = (P, path, v) => { const ks = path.split('.'); const last = ks.pop(); ks.reduce((o, k) => o[k], P)[last] = v; };
+const S = {
+  P: merge(DEFAULT, store.get('paintsynth2.params', {})),
+  pal: store.get('paintsynth2.pal', PALS.crayon.c.slice()),
+  patch: store.get('paintsynth2.patch', 0),
+  seed: store.get('paintsynth2.seed', 1757),
+  gen: store.get('paintsynth2.gen', 0),
+  hcache: null,
+  mem: store.get('paintsynth2.mem', [])
+};
+const saveP = () => store.set('paintsynth2.params', S.P);
+const savePal = () => store.set('paintsynth2.pal', S.pal);
+
+/* =====================================================================
+   SLIP:紙片
+   ===================================================================== */
+const GRAIN = (() => {
+  const c = mk(256, 256), g = c.getContext('2d'), r = rng(7);
+  for (let i = 0; i < 14000; i++) { const x = r() * 256, y = r() * 256, l = 2 + r() * 16; g.fillStyle = `rgba(0,0,0,${(r() * r()).toFixed(3)})`; g.fillRect(x, y, l, .6 + r() * 1.4); if (x + l > 256) g.fillRect(x - 256, y, l, 1); }
+  return c;
+})();
+const BLOT = (() => {
+  // 水彩のむら:やわらかい丸を重ねた濃淡
+  const c = mk(256, 256), g = c.getContext('2d'), r = rng(13);
+  for (let i = 0; i < 260; i++) {
+    const x = r() * 256, y = r() * 256, rad = 6 + r() * 40, a = r() * .5;
+    for (const [dx, dy] of [[0, 0], [256, 0], [-256, 0], [0, 256], [0, -256]]) { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x + dx - rad, y + dy - rad, rad * 2, rad * 2); }
+  }
+  return c;
+})();
+const TMP = mk(64, 64);
+function withTmp(g, s, R, fn, o) {
+  const sz = Math.ceil(R * 2);
+  if (TMP.width < sz || TMP.height < sz) { TMP.width = Math.max(TMP.width, sz); TMP.height = Math.max(TMP.height, sz); }
+  const t = TMP.getContext('2d');
+  t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, sz, sz);
+  t.translate(R, R); t.rotate(s.th);
+  fn(t);
+  t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1;
+  g.save(); g.globalAlpha = o.a; g.globalCompositeOperation = o.op || 'source-over';
+  g.drawImage(TMP, 0, 0, sz, sz, s.x - R, s.y - R, sz, sz);
+  g.restore();
+}
+function patOut(t, img, r, u, x0, x1, h, a, sc = 1) {
+  const pat = t.createPattern(img, 'repeat');
+  pat.setTransform(new DOMMatrix().translate(r() * 256, r() * 256).scale(u * sc * (.6 + r() * .6), u * sc * (.8 + r() * .6)));
+  t.save(); t.globalCompositeOperation = 'destination-out'; t.globalAlpha = Math.min(1, a); t.fillStyle = pat; t.fillRect(x0, -h, x1 - x0, h * 2); t.restore();
+}
+function poly(g, pts) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
+function placer(W, H, r) {
+  const C = S.P.comp;
+  return () => {
+    const t = r(), top = H * (.5 - C.height / 200), y = top + t * H * C.height / 100;
+    const taper = .45 + .55 * Math.pow(Math.sin(Math.PI * t), .6);
+    const x = W / 2 - Math.tan(C.angle * D2R) * (y - H / 2) + gauss(r) * (C.width / 100) * W * .5 * taper;
+    return { x, y, th: (-90 - C.angle + gauss(r) * C.jitter * .5) * D2R, t };
+  };
+}
+// 切り紙の輪郭(両端は斜めに切る)
+function slipShape(r, L, w, chunk) {
+  const cutA = (r() - .5) * w * 1.4, cutB = (r() - .5) * w * 1.4, bend = (r() - .5) * .25, n = chunk ? 5 : 8, pts = [];
+  for (let i = 0; i <= n; i++) pts.push([i / n * L + (i === 0 ? cutA : i === n ? cutB : 0) * .5, -w / 2 + bend * L * Math.sin(Math.PI * i / n) + (r() - .5) * w * (chunk ? .35 : .06)]);
+  for (let i = n; i >= 0; i--) pts.push([i / n * L - (i === 0 ? cutA : i === n ? cutB : 0) * .5, w / 2 + bend * L * Math.sin(Math.PI * i / n) + (r() - .5) * w * (chunk ? .35 : .06)]);
+  return pts;
+}
+function crayonStroke(g, r, s, col, o) {
+  const { u, L, w } = o;
+  withTmp(g, s, L * .6 + w * 1.5, t => {
+    t.translate(-L * .5, 0);
+    const pts = slipShape(r, L, w, false);
+    poly(t, pts); t.fillStyle = col; t.fill();
+    if (r() < .45) { t.save(); poly(t, pts); t.clip(); t.fillStyle = rgba(shade(col, r() < .5 ? -.22 : .35), .55); t.fillRect(L * r() * .6, -w, L * (.15 + r() * .35), w * 2); t.restore(); }
+    t.globalCompositeOperation = 'destination-out';
+    if (r() * 100 < o.notch) { const n = 1 + Math.floor(r() * 3); for (let k = 0; k < n; k++) { const side = r() < .5 ? -1 : 1, rad = w * (.15 + r() * .3); t.beginPath(); t.arc(L * (.15 + r() * .7), side * (w / 2 + rad * .2), rad, 0, 7); t.fill(); } }
+    t.globalCompositeOperation = 'source-over';
+    patOut(t, GRAIN, r, u, -w, L + w, w * 1.5, o.grain / 100 * .75);
+    if (o.fade > 0) {
+      const end = r() < .55, f = o.fade / 100, fs = L * (1 - f * .7);
+      if (end) { patOut(t, GRAIN, r, u, fs, L + w, w * 1.5, f); patOut(t, GRAIN, r, u, (fs + L) / 2, L + w, w * 1.5, f); }
+      else { patOut(t, GRAIN, r, u, -w, L - fs, w * 1.5, f); patOut(t, GRAIN, r, u, -w, (L - fs) / 2, w * 1.5, f); }
+      const gr = end ? t.createLinearGradient(L * (1 - f * .25), 0, L * 1.05, 0) : t.createLinearGradient(L * f * .25, 0, -L * .05, 0);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
+      t.globalCompositeOperation = 'destination-out'; t.fillStyle = gr; t.fillRect(-w * 2, -w * 2, L + w * 4, w * 4);
+    }
+  }, { a: .85 + r() * .15, op: o.blend });
+}
+// 水彩の面:角ばった形を透明に塗り、むらと濃淡の傾きをつける。ときどき縁のぼけた雲
+function washStroke(g, r, s, col, o) {
+  const { u, L, w } = o, cloud = r() < .15;
+  withTmp(g, s, L * .65 + w * 1.5, t => {
+    t.translate(-L * .5, 0);
+    const pts = slipShape(r, L, w, true);
+    const gr = r() < .5 ? t.createLinearGradient(0, 0, L, 0) : t.createLinearGradient(0, -w / 2, 0, w / 2);
+    const k = o.grad / 100;
+    gr.addColorStop(0, rgba(shade(col, -.18 * k), 1)); gr.addColorStop(.5 + (r() - .5) * .4, col); gr.addColorStop(1, rgba(shade(col, .55 * k), 1 - .5 * k));
+    poly(t, pts); t.fillStyle = gr; t.fill();
+    t.lineWidth = 1.6 * u; t.strokeStyle = rgba(shade(col, -.2), .35); t.stroke();
+    patOut(t, BLOT, r, u, -w, L + w, w * 1.5, o.mottle / 100 * .9, 1.4);
+    if (cloud) { const rg = t.createRadialGradient(L / 2, 0, w * .2, L / 2, 0, Math.max(L, w) * .6); rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,1)'); t.globalCompositeOperation = 'destination-out'; t.fillStyle = rg; t.fillRect(-w, -w * 2, L + w * 2, w * 4); }
+  }, { a: o.alpha / 100 * (.65 + r() * .35), op: o.blend });
+}
+// カプセル:丸い端の太い線。光の筋と影の縁。白いカプセルは画面を白く抜く
+function capsStroke(g, r, s, col, o, white) {
+  const { u, L, w } = o, bend = (r() - .5) * L * .25;
+  withTmp(g, s, L * .65 + w * 1.5, t => {
+    t.translate(-L * .5, 0); t.lineCap = 'round';
+    const path = (dy, a0 = 0, a1 = 1) => { t.beginPath(); const n = 16; for (let i = 0; i <= n; i++) { const q = a0 + (a1 - a0) * i / n, x = q * L, y = bend * Math.sin(Math.PI * q) + dy; i ? t.lineTo(x, y) : t.moveTo(x, y); } };
+    t.lineWidth = w; t.strokeStyle = white ? '#ffffff' : col; path(0); t.stroke();
+    if (!white) {
+      t.lineWidth = w * .2; t.strokeStyle = rgba(shade(col, -.3), .45); path(w * .32, .02, .98); t.stroke();
+      if (o.shine) { t.lineWidth = w * .14; t.strokeStyle = `rgba(255,255,255,${.85 * o.shine / 100})`; path(-w * .2, .1, .7 + r() * .25); t.stroke(); }
+      patOut(t, BLOT, r, u, -w, L + w, w * 1.2, .35, 1);
+    }
+  }, { a: white ? 1 : .92, op: white ? 'source-over' : o.blend });
+}
+function renderSlip(W, H) {
+  const P = S.P, c = mk(W, H), g = c.getContext('2d'), u = Math.min(W, H) / 800, pal = S.pal.length ? S.pal : ['#222222'];
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+  const blend = P.comp.blend === 'multiply' ? 'multiply' : 'source-over';
+  const layer = (k, f) => { const r = rng(hash(S.seed, k, 9)), place = placer(W, H, r); f(r, place); };
+  layer(1, (r, place) => { const K = P.wash; for (let i = 0; i < K.n; i++) washStroke(g, r, place(), pick(r, pal), { u, L: H * .42 * K.len / 100 * (.5 + r()), w: u * 200 * K.width / 100 * (.4 + r() * .8), mottle: K.mottle, grad: K.grad, alpha: K.alpha, blend }); });
+  layer(2, (r, place) => { const K = P.crayon; for (let i = 0; i < K.n; i++) crayonStroke(g, r, place(), pick(r, pal), { u, L: H * .42 * K.len / 100 * (.5 + r()), w: u * 170 * K.width / 100 * (.35 + r() * .8), grain: K.grain, fade: K.fade, notch: K.notch, blend }); });
+  layer(3, (r, place) => { const K = P.caps; const warm = pal.slice().sort((a, b) => { const A = hex2rgb(a), B = hex2rgb(b); return (B[0] - B[2]) - (A[0] - A[2]); }).slice(0, 2);
+    for (let i = 0; i < K.n; i++) { const white = r() * 100 < K.white; capsStroke(g, r, place(), r() < .7 ? pick(r, warm) : pick(r, pal), { u, L: H * .3 * K.len / 100 * (.5 + r()), w: u * 60 * K.width / 100 * (.6 + r() * .6), shine: K.shine, blend }, white); } });
+  layer(4, (r, place) => {
+    const K = P.cut; g.save(); g.strokeStyle = '#ffffff'; g.fillStyle = '#ffffff'; g.lineCap = 'round';
+    for (let i = 0; i < K.pipes; i++) {
+      const a = place(), b = place(), lw = u * K.pw * (.7 + r() * .6);
+      g.lineWidth = lw; g.beginPath(); g.moveTo(a.x, a.y); g.bezierCurveTo(a.x + (r() - .5) * W * .4, a.y + (r() - .5) * H * .2, b.x + (r() - .5) * W * .4, b.y + (r() - .5) * H * .2, b.x, b.y); g.stroke();
+      g.beginPath(); g.arc(b.x, b.y, lw * 1.3, 0, 7); g.fill();
+    }
+    for (let i = 0; i < K.holes; i++) { const s = place(); g.beginPath(); g.arc(s.x + (r() - .5) * W * .15, s.y, u * 40 * K.hs / 100 * (.4 + r()), 0, 7); g.fill(); }
+    g.restore();
+  });
+  return c;
+}
+
+/* =====================================================================
+   MATTER:物質(厚塗りの起伏)
+   ===================================================================== */
+// 塊の形:内側ほど正の値になる距離のようなもの
+function massD(shape, xn, yn, cov) {
+  if (shape === 'band') return cov - yn;
+  if (shape === 'arch') {
+    const top = .03 + .3 * Math.pow(Math.abs(xn - .5) * 2, 4), side = Math.min(xn - .06, .94 - xn), bottom = cov * (.92 + .08 * Math.sin(xn * 9));
+    return Math.min(yn - top, bottom - yn, side * 1.4);
+  }
+  if (shape === 'valley') {
+    const s = ((xn - .38) - yn * .34) / 1.06, vw = .05 + .09 * yn, left = s < 0;
+    return Math.min(Math.abs(s) - vw, (cov * (left ? 1 : .8)) - yn);
+  }
+  if (shape === 'patch') { const dx = (xn - .48) / .32, dy = (yn - cov * .45) / (cov * .55); return (1 - Math.sqrt(dx * dx + dy * dy)) * .25; }
+  if (shape === 'full') return .15;
+  return -1;
+}
+function boxBlur(src, W, H, rad) {
+  const tmp = new Float32Array(W * H), out = new Float32Array(W * H), d = rad * 2 + 1;
+  for (let y = 0; y < H; y++) { let s = 0; const o = y * W; for (let x = -rad; x <= rad; x++) s += src[o + Math.min(W - 1, Math.max(0, x))]; for (let x = 0; x < W; x++) { tmp[o + x] = s / d; s += src[o + Math.min(W - 1, x + rad + 1)] - src[o + Math.max(0, x - rad)]; } }
+  for (let x = 0; x < W; x++) { let s = 0; for (let y = -rad; y <= rad; y++) s += tmp[Math.min(H - 1, Math.max(0, y)) * W + x]; for (let y = 0; y < H; y++) { out[y * W + x] = s / d; s += tmp[Math.min(H - 1, y + rad + 1) * W + x] - tmp[Math.max(0, y - rad) * W + x]; } }
+  return out;
+}
+// こぼれた粒:頭が丸く、尾が筋の向きに伸びる
+function stamp(h, mkm, W, H, cx, cy, rad, ang, amp, tail, rough) {
+  const R = Math.ceil(rad * (1 + tail) + 2), ca = Math.cos(ang), sa = Math.sin(ang);
+  const x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(W - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(H - 1, Math.ceil(cy + R));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const dx = x - cx, dy = y - cy, a = dx * ca + dy * sa, b = -dx * sa + dy * ca;
+    let d;
+    if (a < 0) d = Math.sqrt(a * a + b * b) / rad;
+    else { const wt = rad * (1 - a / (rad * tail + 1e-6)); d = wt > 0 ? Math.max(Math.abs(b) / wt, a / (rad * tail + 1e-6) * .9) : 2; }
+    if (d < 1) { const v = amp * (1 - d * d) * (.6 + .8 * rough(x / rad * 1.7, y / rad * 1.7)), i = y * W + x; if (v > h[i]) h[i] = v; if (mkm[i] < .9) mkm[i] = Math.max(mkm[i], .9 * (1 - d)); }
+  }
+}
+function matterHeight(W, H) {
+  const P = S.P, M = P.mass, R = P.relief, u = Math.min(W, H) / 1000, seed = hash(S.seed, 77);
+  const r = rng(seed), n1 = noiseOf(hash(seed, 1)), n2 = noiseOf(hash(seed, 2)), n3 = noiseOf(hash(seed, 3));
+  const h = new Float32Array(W * H), mkm = new Float32Array(W * H), cm = new Float32Array(W * H), mask = new Float32Array(W * H);
+  const cov = M.cover / 100, edge = M.edge / 100, c = Math.max(2, R.crumb * u * 1.3), dens = M.density / 100, sm = R.smear / 100;
+  const rs = 1 / (70 * u), cs = 1 / c, cs2 = 1 / (c * .42);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, xn = x / W, yn = y / H;
+    const rag = (n3(x * rs, y * rs) - .5) * (.04 + edge * .4) + (n3.v(x * rs * 4, y * rs * 4) - .5) * edge * .08;
+    const d = massD(M.shape, xn, yn, cov) + rag, m = smooth(-.02 - edge * .06, .03, d);
+    mask[i] = m;
+    // なでつけ:粒の雑音を横に引き伸ばし、ひだのようにする
+    const sx = 1 - sm * .75;
+    const T = clamp01(((n1(x * cs * sx, y * cs) * .62 + n2(x * cs2 * sx, y * cs2) * .38) - .28) / .46);
+    const thr = 1 - m * (.55 + dens * .55);
+    const hv = m > .002 ? smooth(thr, thr + .16, T) * (.3 + T * .9) + m * n1(x * rs * .5, y * rs * .5) * .3 : 0;
+    h[i] = hv;
+    mkm[i] = Math.max(m * (.35 + dens * .5), Math.min(1, hv * 1.4));
+  }
+  // こぼれた粒と、下まで散る粒
+  const rainA = (90 + P.rain.angle) * D2R, tries = Math.round((R.comma + R.scatter) * 220 * (W * H) / 1e6);
+  for (let k = 0; k < tries; k++) {
+    const x = r() * W, y = r() * H, m = mask[Math.floor(y) * W + Math.floor(x)], yn = y / H;
+    const pc = R.comma / 100 * m * (1 - m) * 3, ps = R.scatter / 100 * (m < .1 ? .26 * Math.pow(1 - yn, 1.6) + .02 : 0);
+    if (r() < pc + ps) stamp(h, mkm, W, H, x, y, c * (.22 + r() * .5) * (r() < .1 ? 1.8 : 1), rainA + (r() - .5) * 1.4, .25 + r() * .4, .4 + r() * r() * 2.4, n2.v);
+  }
+  // 垂れ:塊の下端から、下へ流れる細い線
+  const D = P.drip;
+  for (let k = 0; k < D.n; k++) {
+    let x = r() * W, y0 = 0; const col = Math.floor(x);
+    for (let y = Math.floor(H * .02); y < H; y += 3) { if (mask[y * W + col] > .4) y0 = y; }
+    if (!y0 && r() < .7) continue;
+    y0 = Math.max(y0 - c * 2, H * .05);
+    const len = H * D.len / 100 * (.15 + r() * .85), w = Math.max(.8, D.width * u * (.5 + r())), amp = .12 + r() * .1;
+    for (let y = Math.floor(y0); y < Math.min(H, y0 + len); y++) {
+      x += (r() - .5) * .35 * u; const fade = 1 - (y - y0) / len * .6;
+      for (let dx = -Math.ceil(w); dx <= Math.ceil(w); dx++) {
+        const xx = Math.round(x + dx); if (xx < 0 || xx >= W) continue; const q = 1 - Math.abs(dx) / (w + .5); if (q <= 0) continue;
+        const i = y * W + xx; h[i] = Math.max(h[i], amp * q * fade); mkm[i] = Math.max(mkm[i], .85 * q * fade); cm[i] += .25 * q;
+      }
+    }
+  }
+  // 筋:画面の下のほうに、斜めの短い筋(わずかに色が違う)
+  const Rn = P.rain, nr = Math.round(Rn.n * 90 * (W * H) / 1e6), ra = (90 + Rn.angle) * D2R, rdx = Math.cos(ra), rdy = Math.sin(ra);
+  for (let k = 0; k < nr; k++) {
+    const x0 = r() * W, y0 = r() * H; if (mask[Math.floor(y0) * W + Math.floor(x0)] > .6 && r() < .8) continue;
+    const len = u * (6 + r() * Rn.len * 1.6), tint = (r() < .5 ? 1 : -1) * Rn.tint / 100 * (.4 + r() * .6), wv = r() < .3 ? 2 : 1;
+    for (let t = 0; t < len; t++) {
+      const x = Math.round(x0 + rdx * t), y = Math.round(y0 + rdy * t); if (x < 0 || y < 0 || x >= W - 1 || y >= H) break;
+      for (let q = 0; q < wv; q++) { const i = y * W + x + q; cm[i] += tint; h[i] += .025; }
+    }
+  }
+  // 地の細かい肌理
+  const fs = 1 / (2.2 * u);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; h[i] += (n2.v(x * fs, y * fs) - .5) * .025; }
+  return { h, mkm, cm, blur: boxBlur(h, W, H, Math.max(2, Math.round(c * .6))), W, H };
+}
+function matterShade(hm, W, H) {
+  const P = S.P, F = P.field, c = mk(W, H), g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
+  const mass = hex2rgb(F.color), dark = [12, 16, 24], gk = F.ground / 100 * .82;
+  const field = mass.map((v, k) => v + (dark[k] - v) * gk);
+  const a = F.angle * D2R, L0 = [Math.sin(a) * .62, -Math.cos(a) * .62, .7], ln = Math.hypot(...L0), L = L0.map(v => v / ln);
+  const k = P.relief.height / 100 * 7 * Math.min(W, H) / 1000, lt = F.light / 100, sp = F.spot / 100;
+  const { h, mkm, cm, blur } = hm;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, xl = x > 0 ? i - 1 : i, xr = x < W - 1 ? i + 1 : i, yu = y > 0 ? i - W : i, yd = y < H - 1 ? i + W : i;
+    let nx = -(h[xr] - h[xl]) * k * 4, ny = -(h[yd] - h[yu]) * k * 4, nz = 1; const nn = Math.hypot(nx, ny, nz); nx /= nn; ny /= nn; nz /= nn;
+    const diff = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+    let s = .32 + .9 * diff + Math.max(0, diff - .92) * 2.5;
+    s *= 1 + Math.max(-.35, (h[i] - blur[i]) * 1.4 * Math.min(1.5, k));
+    s = Math.max(.25, 1 + (s - (.32 + .9 * L[2])) * lt);
+    const t = clamp01(mkm[i]), tint = 1 + cm[i] * .14;
+    const dx = x / W - .5, dy = y / H - .28, spot = 1 + sp * (.14 - .7 * (dx * dx * .8 + dy * dy));
+    const o = i * 4;
+    for (let q = 0; q < 3; q++) d[o + q] = (field[q] + (mass[q] - field[q]) * t) * s * tint * spot;
+    d[o + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+/* ---------- 展示 ---------- */
+function wall(art) {
+  const W = art.width, H = art.height, u = Math.min(W, H) / 1000, OW = Math.round(W * 1.22), OH = Math.round(H * 1.16), c = mk(OW, OH), g = c.getContext('2d');
+  const warm = S.P.engine === 'matter' ? '#e9cdb7' : '#ecebe7';
+  g.fillStyle = warm; g.fillRect(0, 0, OW, OH);
+  const lg = g.createRadialGradient(OW / 2, OH * .2, OH * .05, OW / 2, OH * .45, OH * .8); lg.addColorStop(0, 'rgba(255,255,255,.25)'); lg.addColorStop(1, 'rgba(0,0,0,.18)'); g.fillStyle = lg; g.fillRect(0, 0, OW, OH);
+  const x = Math.round((OW - W) / 2), y = Math.round((OH - H) * .42);
+  g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 18 * u; g.shadowOffsetX = 4 * u; g.shadowOffsetY = 14 * u; g.fillStyle = '#333'; g.fillRect(x, y, W, H); g.restore();
+  g.drawImage(art, x, y);
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x, y + H, W, Math.max(2, 4 * u));
+  return c;
+}
+
+/* ---------- 実行 ---------- */
+function size(scale = 1) { const [a, b] = S.P.view.aspect.split('x').map(Number), base = 1000 * scale; return a >= b ? [base, Math.round(base * b / a)] : [Math.round(base * a / b), base]; }
+const HKEYS = ['mass', 'relief', 'drip', 'rain'];
+function render(scale = 1, useCache = true) {
+  const [W, H] = size(scale);
+  let art;
+  if (S.P.engine === 'matter') {
+    const key = JSON.stringify([W, H, S.seed, HKEYS.map(k => S.P[k])]);
+    if (!useCache || !S.hcache || S.hcache.key !== key) { const hm = matterHeight(W, H); hm.key = key; if (useCache) S.hcache = hm; else return finish(matterShade(hm, W, H)); }
+    art = matterShade(S.hcache, W, H);
+  } else art = renderSlip(W, H);
+  return finish(art);
+}
+const finish = art => S.P.view.frame === 'wall' ? wall(art) : art;
+function run(fresh) {
+  const t0 = performance.now();
+  if (fresh) { S.seed = (Math.random() * 1e9) >>> 0; S.gen++; store.set('paintsynth2.gen', S.gen); }
+  store.set('paintsynth2.seed', S.seed); $('#seed').value = S.seed;
+  const art = render(), out = $('#out'); out.width = art.width; out.height = art.height; out.getContext('2d').drawImage(art, 0, 0);
+  if (fresh) newTitle();
+  $('#gen').textContent = String(S.gen).padStart(4, '0');
+  $('#ms').textContent = Math.round(performance.now() - t0);
+  renderFlow(); renderReadouts(); renderMeta();
+}
+
+/* ---------- 表示 ---------- */
+function renderFlow() {
+  const P = S.P, on = (v, s) => `<span class="${v ? 'on' : 'off'}">${s}</span>`;
+  let lines;
+  if (P.engine === 'matter') {
+    const F = P.field, M = P.mass, R = P.relief;
+    lines = [
+      `<i style="color:${F.color}">■</i> ${F.color} ─▶ U1 FIELD ground${F.ground} ─┐`,
+      `seed ${String(S.seed).padEnd(10)} ─▶ ${on(M.shape !== 'none', `U2 MASS ${M.shape} ${M.cover}%`.padEnd(24))} ─┤ height map`,
+      `                    ─▶ ${on(R.height, `U3 RELIEF crumb${R.crumb} h${R.height}`.padEnd(24))} ─┼─▶ light ${F.angle}° ×${F.light}% ─▶ ${on(P.view.frame === 'wall', `U6 ${P.view.frame}`)} ─▶ OUT`,
+      `                    ─▶ ${on(P.drip.n, `U4 DRIP ×${P.drip.n}`.padEnd(24))} ─┤`,
+      `                    ─▶ ${on(P.rain.n, `U5 RAIN ${P.rain.n} ${P.rain.angle}°`.padEnd(24))} ─┘`
+    ];
+  } else {
+    const sw = S.pal.map(c => `<i style="color:${c}">■</i>`).join('');
+    lines = [
+      `pal ${sw}${' '.repeat(Math.max(1, 10 - S.pal.length))}─▶ U1 COMP w${P.comp.width} h${P.comp.height} ${P.comp.angle}° ${P.comp.blend}`,
+      `                ├─▶ ${on(P.wash.n, `U3 WASH ×${P.wash.n}`.padEnd(18))} ─┐`,
+      `                ├─▶ ${on(P.crayon.n, `U2 CRY  ×${P.crayon.n}`.padEnd(18))} ─┼─▶ ${on(P.cut.pipes + P.cut.holes, `U5 CUT ${P.cut.pipes}+${P.cut.holes}`)} ─▶ ${on(P.view.frame === 'wall', `U6 ${P.view.frame}`)} ─▶ OUT`,
+      `                └─▶ ${on(P.caps.n, `U4 CAPS ×${P.caps.n}`.padEnd(18))} ─┘   seed ${S.seed}`
+    ];
+  }
+  $('#flow').innerHTML = lines.join('\n');
+}
+function renderReadouts() {
+  const P = S.P, set = (k, t) => { const e = $(`[data-readout="${k}"]`); if (e) e.textContent = t; };
+  set('comp', `${P.comp.blend}`); set('crayon', `${P.crayon.n} 片`); set('wash', `${P.wash.n} 面 · ${P.wash.alpha}%`); set('caps', `${P.caps.n} 本 · 白 ${P.caps.white}%`); set('cut', `曲線 ${P.cut.pipes} · 穴 ${P.cut.holes}`);
+  set('field', `${P.field.color} · ground ${P.field.ground}%`); set('mass', `${P.mass.shape} · ${P.mass.cover}%`); set('relief', `粒 ${P.relief.crumb} · 高さ ${P.relief.height}`); set('drip', `${P.drip.n} 本`); set('rain', `${P.rain.n} · ${P.rain.angle}°`);
+  $('#engInfo').textContent = P.engine === 'matter' ? `MATTER · ${(MCOLORS.find(c => c[1] === P.field.color) || ['手で選んだ色'])[0]}` : `SLIP · ${S.pal.length} 色`;
+  $$('[data-engine]').forEach(e => e.hidden = e.dataset.engine !== P.engine);
+}
+function renderMeta() { const o = $('#out'); $('#outMeta').textContent = `${o.width}×${o.height} · ${PATCHES[S.patch] ? PATCHES[S.patch].name : ''}`; }
+const T1 = ['青', '灰', '降る', '肩', '谷', '水', '石', '紙片', '午後', '風', '層', '雨'];
+const T2 = ['の面', 'の記録', 'No.3', 'について', 'の重さ', 'の下', 'のかたまり', 'と白'];
+function newTitle() { const r = rng(hash(S.seed, 11)); S.title = pick(r, T1) + pick(r, T2); $('#outTitle').textContent = S.title; store.set('paintsynth2.title', S.title); }
+
+function renderPal() {
+  const box = $('#swatches'); box.innerHTML = '';
+  S.pal.forEach((c, i) => {
+    const b = el('button', 'sw-c'); b.type = 'button'; b.style.background = c; b.title = `${c} を外す`; b.setAttribute('aria-label', `${c} を外す`);
+    b.onclick = () => { if (S.pal.length <= 1) { toast('1色は残してください。'); return; } S.pal.splice(i, 1); savePal(); renderPal(); run(false); };
+    box.append(b);
+  });
+  const add = el('label', 'sw-add'); add.textContent = '+'; add.title = '色を足す';
+  const inp = el('input'); inp.type = 'color'; inp.value = '#38b8f0'; inp.setAttribute('aria-label', '色を足す');
+  inp.onchange = () => { S.pal.push(inp.value); savePal(); renderPal(); run(false); };
+  add.append(inp); box.append(add);
+}
+function renderColors() {
+  const box = $('#colors'); box.innerHTML = '';
+  MCOLORS.forEach(([n, c]) => { const b = el('button'); b.type = 'button'; b.style.background = c; b.title = n; b.setAttribute('aria-label', n); b.setAttribute('aria-pressed', S.P.field.color === c); b.onclick = () => { S.P.field.color = c; saveP(); renderColors(); run(false); }; box.append(b); });
+  const add = el('label', 'sw-add'); add.textContent = '+'; add.title = '色を選ぶ';
+  const inp = el('input'); inp.type = 'color'; inp.value = S.P.field.color; inp.setAttribute('aria-label', '色を選ぶ');
+  inp.oninput = () => { S.P.field.color = inp.value; saveP(); renderColors(); run(false); };
+  add.append(inp); box.append(add);
+}
+
+/* ---------- 部品 ---------- */
+let liveT;
+function changed(path) {
+  saveP();
+  if (S.P.view.live !== 'on' && path !== 'view.live' && path !== 'engine') { renderFlow(); return; }
+  clearTimeout(liveT);
+  liveT = setTimeout(() => run(false), S.P.engine === 'matter' ? 120 : 40);
+}
+function makeSlider(d) {
+  const path = d.dataset.path, id = 'p-' + path.replace('.', '-');
+  d.innerHTML = `<label for="${id}">${d.dataset.label} <small>${path}</small></label><output for="${id}"></output><input type="range" id="${id}" min="${d.dataset.min}" max="${d.dataset.max}" step="${d.dataset.step || 1}">`;
+  const inp = d.querySelector('input'), out = d.querySelector('output');
+  const sync = () => { inp.value = getP(S.P, path); out.textContent = inp.value; };
+  sync(); d.sync = sync;
+  inp.addEventListener('input', () => { setP(S.P, path, +inp.value); out.textContent = inp.value; changed(path); });
+  inp.addEventListener('dblclick', () => { setP(S.P, path, getP(DEFAULT, path)); sync(); changed(path); });
+}
+function makeSwitch(d) {
+  const path = d.dataset.path, name = 'p-' + path.replace('.', '-');
+  d.innerHTML = `<span>${d.dataset.label} <small>${path}</small></span>` + d.dataset.opts.split('|').map(o => { const i = o.indexOf(':'); return `<label><input type="radio" name="${name}" value="${o.slice(0, i)}">${o.slice(i + 1)}</label>`; }).join('');
+  const sync = () => d.querySelectorAll('input').forEach(i => i.checked = i.value === String(getP(S.P, path)));
+  sync(); d.sync = sync;
+  d.addEventListener('change', e => { setP(S.P, path, e.target.value); changed(path); });
+}
+$$('.sl[data-path]').forEach(makeSlider);
+$$('.sw[data-path]').forEach(makeSwitch);
+const syncAll = () => { $$('[data-path]').forEach(d => d.sync && d.sync()); renderPal(); renderColors(); };
+
+const palSel = $('#palsel');
+{ const o = el('option'); o.value = ''; o.textContent = '読み込む…'; palSel.append(o); }
+Object.entries(PALS).forEach(([k, p]) => { const o = el('option'); o.value = k; o.textContent = p.name; palSel.append(o); });
+palSel.addEventListener('change', () => { const k = palSel.value; palSel.value = ''; if (!k) return; S.pal = PALS[k].c.slice(); savePal(); renderPal(); run(false); });
+const patchSel = $('#patch');
+PATCHES.forEach((p, i) => { const o = el('option'); o.value = i; o.textContent = String(i + 1).padStart(2, '0') + '  ' + p.name; patchSel.append(o); });
+patchSel.value = S.patch;
+patchSel.addEventListener('change', () => {
+  const p = PATCHES[+patchSel.value];
+  S.patch = +patchSel.value; store.set('paintsynth2.patch', S.patch);
+  S.P = merge(DEFAULT, p.p); saveP();
+  if (p.pal) { S.pal = PALS[p.pal].c.slice(); savePal(); }
+  syncAll(); run(true);
+});
+$('#go').addEventListener('click', () => run(true));
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(true); } });
+$('#seed').addEventListener('change', e => { const v = parseInt(e.target.value, 10); if (isNaN(v)) return; S.seed = v >>> 0; run(false); });
+$('#outTitle').addEventListener('click', () => { S.title = null; const r = rng(hash(Date.now() & 0xffffff, 3)); S.title = pick(r, T1) + pick(r, T2); $('#outTitle').textContent = S.title; });
+
+/* ---------- 保存 ---------- */
+let dlNS = null;
+if (window.claude && window.claude.use) window.claude.use('downloads').then(ns => { dlNS = ns; }).catch(() => {});
+async function saveFile(filename, blob) {
+  if (dlNS) { try { await dlNS.save({ filename, data: blob }); } catch (e) { toast('保存しませんでした。'); } return; }
+  const a = el('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const fname = ext => `paintsynth-${String(S.gen).padStart(4, '0')}.${ext}`;
+$('#png').addEventListener('click', () => $('#out').toBlob(b => saveFile(fname('png'), b)));
+$('#png2').addEventListener('click', () => { toast('2倍の大きさで描いています…'); setTimeout(() => render(2, false).toBlob(b => saveFile(fname('png'), b)), 30); });
+$('#copy').addEventListener('click', () => $('#out').toBlob(async b => {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast('画像をコピーしました。'); }
+  catch (e) { toast('このブラウザではコピーできません。PNG で保存してください。'); }
+}));
+function thumb() { const cv = $('#out'), s = 300 / Math.max(cv.width, cv.height), c = mk(Math.round(cv.width * s), Math.round(cv.height * s)); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .85); }
+$('#store').addEventListener('click', () => {
+  S.mem.unshift({ title: S.title, at: Date.now(), thumb: thumb(), P: S.P, pal: S.pal, seed: S.seed });
+  while (S.mem.length && !store.set('paintsynth2.mem', S.mem)) S.mem.pop();
+  renderMem(); toast('とっておきました。設定と種も一緒です。');
+});
+function renderMem() {
+  const box = $('#mem'); box.innerHTML = ''; $('#memCount').textContent = S.mem.length;
+  if (!S.mem.length) { const p = el('p', 'desc'); p.textContent = 'まだありません。'; box.append(p); return; }
+  S.mem.forEach((m, i) => {
+    const f = el('figure'), img = el('img'); img.src = m.thumb; img.alt = m.title || ''; img.title = '押すと呼び戻す';
+    img.onclick = () => { S.P = merge(DEFAULT, m.P); saveP(); S.pal = m.pal.slice(); savePal(); syncAll(); S.seed = m.seed; S.title = m.title; $('#outTitle').textContent = m.title; run(false); toast('設定と種を呼び戻しました。'); };
+    const cap = el('figcaption'); cap.textContent = m.title || '';
+    const foot = el('div', 'foot'), dt = el('span'); dt.textContent = new Date(m.at).toLocaleDateString('ja-JP');
+    const rm = el('button', 'linkbtn'); rm.type = 'button'; rm.textContent = 'del';
+    rm.onclick = () => { S.mem.splice(i, 1); store.set('paintsynth2.mem', S.mem); renderMem(); };
+    foot.append(dt, rm); f.append(img, cap, foot); box.append(f);
+  });
+}
+
+/* ---------- 起動 ---------- */
+$('#seed').value = S.seed;
+S.title = store.get('paintsynth2.title', '');
+renderPal(); renderColors(); renderMem();
+if (S.title) $('#outTitle').textContent = S.title; else newTitle();
+run(false);
+}
+</script>
+</body>
+</html>

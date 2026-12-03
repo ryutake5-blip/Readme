@@ -7,7 +7,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* 基板の画面(VERSYNTH / PIXSYNTH / PLOTSYNTH と同じ)。画風は2つ:
-   SLIP  = 切り紙の形をクレヨン・水彩・カプセル・白い抜きで重ねる
+   TEXTURE = クレヨン・水彩・不透明の質感を選び、筆跡・面・点を置く
    MATTER = 単色の画面に、厚く盛った絵具の起伏を高さの地図として作り、光を当てて陰をつける */
 :root{
   --bg:#ffffff; --ink:#000000; --mid:#6f6f6f; --rule:#000000; --hair:#cfcfcf; --fill:#f2f2f2;
@@ -127,7 +127,7 @@ footer a{color:inherit}
 <div class="grid g-main">
   <div class="col">
     <section class="u"><header><b>U0 ENG</b><span>画風と色</span></header><div class="body">
-      <div class="sw" data-path="engine" data-label="画風" data-opts="slip:紙片(SLIP)|matter:物質(MATTER)"></div>
+      <div class="sw" data-path="engine" data-label="画風" data-opts="slip:質感(TEXTURE)|matter:物質(MATTER)"></div>
       <div class="sw"><span>preset</span><select id="patch" aria-label="プリセット"></select></div>
       <div data-engine="slip">
         <span>いまのパレット <small class="desc">色を押すと変える · × で外す · + で足す</small></span>
@@ -174,47 +174,25 @@ footer a{color:inherit}
 </div>
 
 <div class="grid g-board">
-  <!-- SLIP -->
-  <section class="u" data-engine="slip"><header><b>U1 COMP</b><span>構図</span></header><div class="body">
-    <div class="sl" data-path="comp.width" data-label="柱の幅 %" data-min="4" data-max="45"></div>
-    <div class="sl" data-path="comp.height" data-label="柱の高さ %" data-min="30" data-max="95"></div>
-    <div class="sl" data-path="comp.angle" data-label="傾き °" data-min="-45" data-max="45"></div>
-    <div class="sl" data-path="comp.jitter" data-label="向きの乱れ °" data-min="0" data-max="90"></div>
-    <div class="sw" data-path="comp.blend" data-label="重ね方" data-opts="multiply:透ける|normal:不透明"></div>
+  <!-- TEXTURE -->
+  <section class="u" data-engine="slip"><header><b>U1 COMP</b><span>配置と形</span></header><div class="body">
+    <div class="sw" data-path="comp.place" data-label="配置" data-opts="scatter:全体に散らす|flow:流れに沿う|center:中央に寄る"></div>
+    <div class="sw" data-path="comp.shape" data-label="形" data-opts="stroke:筆跡|block:面|dab:点"></div>
+    <div class="sl" data-path="comp.n" data-label="数" data-min="1" data-max="200"></div>
+    <div class="sl" data-path="comp.size" data-label="大きさ" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="comp.ratio" data-label="細長さ" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="comp.angle" data-label="向き °" data-min="-90" data-max="90"></div>
+    <div class="sl" data-path="comp.jitter" data-label="向きの乱れ °" data-min="0" data-max="180"></div>
     <div class="readout" data-readout="comp"></div>
   </div></section>
-  <section class="u" data-engine="slip"><header><b>U2 CRY</b><span>クレヨン</span></header><div class="body">
-    <div class="sl" data-path="crayon.n" data-label="紙片の数" data-min="0" data-max="120"></div>
-    <div class="sl" data-path="crayon.len" data-label="長さ" data-min="5" data-max="100"></div>
-    <div class="sl" data-path="crayon.width" data-label="幅" data-min="5" data-max="100"></div>
-    <div class="sl" data-path="crayon.grain" data-label="ざらつき" data-min="0" data-max="100"></div>
-    <div class="sl" data-path="crayon.fade" data-label="かすれ" data-min="0" data-max="100"></div>
-    <div class="sl" data-path="crayon.notch" data-label="かじり %" data-min="0" data-max="100"></div>
-    <div class="readout" data-readout="crayon"></div>
-  </div></section>
-  <section class="u" data-engine="slip"><header><b>U3 WASH</b><span>水彩</span></header><div class="body">
-    <div class="sl" data-path="wash.n" data-label="面の数" data-min="0" data-max="80"></div>
-    <div class="sl" data-path="wash.len" data-label="長さ" data-min="5" data-max="100"></div>
-    <div class="sl" data-path="wash.width" data-label="幅" data-min="5" data-max="100"></div>
-    <div class="sl" data-path="wash.mottle" data-label="にじみ・むら" data-min="0" data-max="100"></div>
-    <div class="sl" data-path="wash.grad" data-label="濃淡の傾き" data-min="0" data-max="100"></div>
-    <div class="sl" data-path="wash.alpha" data-label="濃さ %" data-min="10" data-max="100"></div>
-    <div class="readout" data-readout="wash"></div>
-  </div></section>
-  <section class="u" data-engine="slip"><header><b>U4 CAPS</b><span>カプセル</span></header><div class="body">
-    <div class="sl" data-path="caps.n" data-label="本数" data-min="0" data-max="40"></div>
-    <div class="sl" data-path="caps.len" data-label="長さ" data-min="5" data-max="100"></div>
-    <div class="sl" data-path="caps.width" data-label="太さ" data-min="5" data-max="100"></div>
-    <div class="sl" data-path="caps.white" data-label="白の割合 %" data-min="0" data-max="100"></div>
-    <div class="sl" data-path="caps.shine" data-label="光の筋" data-min="0" data-max="100"></div>
-    <div class="readout" data-readout="caps"></div>
-  </div></section>
-  <section class="u" data-engine="slip"><header><b>U5 CUT</b><span>白い抜き</span></header><div class="body">
-    <div class="sl" data-path="cut.pipes" data-label="白い曲線" data-min="0" data-max="12"></div>
-    <div class="sl" data-path="cut.pw" data-label="曲線の太さ" data-min="2" data-max="60"></div>
-    <div class="sl" data-path="cut.holes" data-label="丸い抜き" data-min="0" data-max="30"></div>
-    <div class="sl" data-path="cut.hs" data-label="抜きの大きさ" data-min="5" data-max="100"></div>
-    <div class="readout" data-readout="cut"></div>
+  <section class="u" data-engine="slip"><header><b>U2 TEXTURE</b><span>質感</span></header><div class="body">
+    <div class="sw" data-path="tex.kind" data-label="質感" data-opts="crayon:クレヨン|water:水彩|gouache:不透明|mix:混ぜる"></div>
+    <div class="sl" data-path="tex.grain" data-label="ざらつき・筋" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="tex.fade" data-label="かすれ" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="tex.mottle" data-label="にじみ・むら(水彩)" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="tex.alpha" data-label="濃さ %" data-min="10" data-max="100"></div>
+    <div class="sw" data-path="tex.blend" data-label="重ね方" data-opts="multiply:透ける|normal:不透明"></div>
+    <div class="readout" data-readout="tex"></div>
   </div></section>
   <!-- MATTER -->
   <section class="u" data-engine="matter"><header><b>U1 FIELD</b><span>地と光</span></header><div class="body">
@@ -261,7 +239,7 @@ footer a{color:inherit}
   <section class="u"><header><b>MEM</b><span>とっておいた絵 <span id="memCount">0</span></span></header>
     <div class="body"><div class="mem" id="mem"></div></div></section>
   <section class="u"><header><b>README</b><span>使い方</span></header><div class="body">
-    <p class="desc">SLIP(紙片)は、構図の柱に沿って水彩の面 → クレヨンの紙片 → カプセル → 白い抜き の順に重ねます。</p>
+    <p class="desc">TEXTURE(質感)は、クレヨン・水彩・不透明の質感を選んで、筆跡・面・点を配置します。水彩が下、不透明が上に重なります。</p>
     <p class="desc">MATTER(物質)は、構図ではなく絵具そのものをモデルにします。乗り方と材質(粒立つ・へらで練る・流して固まる・ひび割れる)から高さを作って重ね塗りし、光とつやで陰と照りをつけます。窪みには顔料がたまって暗く鮮やかに、峰は薄く明るくなります。</p>
     <p class="desc">出力の絵は指やマウスでなぞると歪みます。「つかんで動かす」は指の下の部分をそのまま運びます。つまみを動かしても歪みは残り、RUN で消えます。</p>
     <p class="desc">つまみを動かしても種は変わりません。RUN で新しい種になります。設定とメモリーはこのブラウザにだけ保存されます。</p>
@@ -311,8 +289,8 @@ function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.h
 
 /* ---------- 設定 ---------- */
 const PALS = {
-  crayon: { name: 'クレヨン(紺・青緑・赤・淡色)', c: ['#1240a8', '#13809a', '#f01a12', '#a01a5a', '#d8ecd0', '#fbd8cc', '#f8f6d0'] },
-  wash: { name: '水彩(青緑・黄緑・空色・鮭色)', c: ['#2f8f9a', '#3f8f5a', '#c8d860', '#f4f0b0', '#8cc8e8', '#38b8f0', '#f09080', '#a8b8f8'] },
+  primary: { name: '三原色', c: ['#d8261c', '#f2c419', '#1d4fa0', '#1a1a1a'] },
+  stone: { name: '石と土', c: ['#6a625a', '#a89a88', '#d6cbb8', '#4a3a30', '#8a6a4a'] },
   sea: { name: '海辺', c: ['#0e5a8a', '#2a9dc0', '#9fd8e0', '#f2e6c8', '#e07850'] },
   forest: { name: '森', c: ['#1e4d2b', '#4f8a3c', '#a8c060', '#e8d890', '#7a4a2a'] },
   dusk: { name: '夕方', c: ['#2b2350', '#6a3a7a', '#d0507a', '#f0a060', '#f8e0b0'] },
@@ -321,11 +299,8 @@ const PALS = {
 const MCOLORS = [['群青', '#3a6cc0'], ['コバルト', '#1f78c8'], ['紺', '#1a2a6a'], ['空', '#5aa8e8'], ['灰', '#76797b'], ['灰紫', '#7d7f8d'], ['墨', '#34363a'], ['赤土', '#8a4a3a'], ['黄土', '#b08a4a'], ['緑青', '#3a7a6a'], ['白', '#d8d6d0'], ['朱', '#c8401e']];
 const DEFAULT = {
   engine: 'slip',
-  comp: { width: 18, height: 62, angle: 25, jitter: 20, blend: 'multiply' },
-  crayon: { n: 24, len: 50, width: 34, grain: 50, fade: 70, notch: 20 },
-  wash: { n: 0, len: 45, width: 60, mottle: 55, grad: 60, alpha: 70 },
-  caps: { n: 0, len: 35, width: 30, white: 30, shine: 70 },
-  cut: { pipes: 0, pw: 14, holes: 0, hs: 40 },
+  comp: { place: 'scatter', shape: 'stroke', n: 40, size: 45, ratio: 70, angle: 0, jitter: 60 },
+  tex: { kind: 'crayon', grain: 55, fade: 50, mottle: 55, alpha: 85, blend: 'multiply' },
   field: { color: '#3a6cc0', color2: '#1a2a6a', mix: 25, ground: 70, light: 80, angle: -30, gloss: 45, spot: 45 },
   mass: { shape: 'fall', cover: 55, scale: 55, edge: 50, angle: 0 },
   matter: { kind: 'crumb', size: 9, height: 70, layers: 2, comma: 30 },
@@ -335,9 +310,10 @@ const DEFAULT = {
   touch: { tool: 'push', size: 14, strength: 60 }
 };
 const PATCHES = [
-  { name: '紙片 — クレヨン', pal: 'crayon', p: { view: { aspect: '2x3' } } },
-  { name: '紙片 — 水彩とカプセル', pal: 'wash', p: { comp: { width: 22, height: 66, angle: 22, jitter: 40, blend: 'multiply' }, crayon: { n: 0 }, wash: { n: 30, len: 42, width: 62, mottle: 55, grad: 70, alpha: 62 }, caps: { n: 9, len: 30, width: 28, white: 35, shine: 75 }, cut: { pipes: 2, pw: 12, holes: 4, hs: 30 }, view: { aspect: '4x5' } } },
-  { name: '紙片 — 両方を重ねる', pal: 'wash', p: { comp: { width: 20, height: 70, angle: 12, jitter: 35 }, crayon: { n: 14, width: 30 }, wash: { n: 18 }, caps: { n: 5 }, cut: { pipes: 1, holes: 3 }, view: { aspect: '2x3' } } },
+  { name: '質感 — クレヨン', pal: 'primary', p: { comp: { place: 'scatter', shape: 'stroke', n: 45 }, tex: { kind: 'crayon' } } },
+  { name: '質感 — 水彩', pal: 'sea', p: { comp: { place: 'flow', shape: 'block', n: 50, size: 40, ratio: 40, jitter: 20 }, tex: { kind: 'water', alpha: 65 } } },
+  { name: '質感 — 不透明', pal: 'stone', p: { comp: { place: 'center', shape: 'dab', n: 70, size: 30, ratio: 30, jitter: 180 }, tex: { kind: 'gouache', grain: 60, fade: 30, alpha: 100, blend: 'normal' } } },
+  { name: '質感 — 混ぜる', pal: 'dusk', p: { comp: { place: 'flow', shape: 'stroke', n: 80, size: 35, ratio: 75, jitter: 15 }, tex: { kind: 'mix' } } },
   { name: '物質 — 群青の粒と垂れ', p: { engine: 'matter', field: { color: '#3a6cc0', color2: '#1a2a6a', mix: 25, ground: 72, gloss: 45 }, mass: { shape: 'fall', cover: 58, scale: 55, edge: 45 }, matter: { kind: 'crumb', size: 9, height: 75, layers: 2, comma: 30 }, drip: { n: 70, len: 75, width: 4 }, rain: { n: 0 }, view: { frame: 'wall' } } },
   { name: '物質 — 青の流し', p: { engine: 'matter', field: { color: '#1f78c8', color2: '#5aa8e8', mix: 30, ground: 15, gloss: 85, light: 70 }, mass: { shape: 'drift', cover: 45, scale: 70, edge: 30 }, matter: { kind: 'pour', size: 14, height: 55, layers: 2, comma: 8 }, drip: { n: 12, len: 40, width: 5 }, rain: { n: 0 }, view: { frame: 'wall' } } },
   { name: '物質 — 灰の練り', p: { engine: 'matter', field: { color: '#76797b', color2: '#5a5040', mix: 20, ground: 20, gloss: 30, light: 80 }, mass: { shape: 'fall', cover: 42, scale: 50, edge: 60, angle: 8 }, matter: { kind: 'knead', size: 10, height: 70, layers: 3, comma: 45 }, drip: { n: 0 }, rain: { n: 40, angle: 4, len: 25, tint: 25 }, view: { frame: 'wall' } } },
@@ -349,19 +325,19 @@ const merge = (a, b) => { const o = JSON.parse(JSON.stringify(a)); for (const k 
 const getP = (P, path) => path.split('.').reduce((o, k) => o[k], P);
 const setP = (P, path, v) => { const ks = path.split('.'); const last = ks.pop(); ks.reduce((o, k) => o[k], P)[last] = v; };
 const S = {
-  P: merge(DEFAULT, store.get('paintsynth3.params', {})),
-  pal: store.get('paintsynth2.pal', PALS.crayon.c.slice()),
-  patch: store.get('paintsynth2.patch', 0),
+  P: merge(DEFAULT, store.get('paintsynth4.params', {})),
+  pal: store.get('paintsynth3.pal', PALS.primary.c.slice()),
+  patch: store.get('paintsynth3.patch', 0),
   seed: store.get('paintsynth2.seed', 1757),
   gen: store.get('paintsynth2.gen', 0),
   hcache: null,
   mem: store.get('paintsynth2.mem', [])
 };
-const saveP = () => store.set('paintsynth3.params', S.P);
-const savePal = () => store.set('paintsynth2.pal', S.pal);
+const saveP = () => store.set('paintsynth4.params', S.P);
+const savePal = () => store.set('paintsynth3.pal', S.pal);
 
 /* =====================================================================
-   SLIP:紙片
+   TEXTURE:質感
    ===================================================================== */
 const GRAIN = (() => {
   const c = mk(256, 256), g = c.getContext('2d'), r = rng(7);
@@ -382,7 +358,7 @@ function withTmp(g, s, R, fn, o) {
   const sz = Math.ceil(R * 2);
   if (TMP.width < sz || TMP.height < sz) { TMP.width = Math.max(TMP.width, sz); TMP.height = Math.max(TMP.height, sz); }
   const t = TMP.getContext('2d');
-  t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, sz, sz);
+  t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, sz + 4, sz + 4); // 外側も消す(縁の画素がにじみ出るため)
   t.translate(R, R); t.rotate(s.th);
   fn(t);
   t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1;
@@ -396,91 +372,73 @@ function patOut(t, img, r, u, x0, x1, h, a, sc = 1) {
   t.save(); t.globalCompositeOperation = 'destination-out'; t.globalAlpha = Math.min(1, a); t.fillStyle = pat; t.fillRect(x0, -h, x1 - x0, h * 2); t.restore();
 }
 function poly(g, pts) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
+// 配置:全体に散らす / 流れに沿う / 中央に寄る
 function placer(W, H, r) {
-  const C = S.P.comp;
+  const C = S.P.comp, fl = noiseOf(hash(S.seed, 55)), fs = 1 / (Math.min(W, H) * .35);
   return () => {
-    const t = r(), top = H * (.5 - C.height / 200), y = top + t * H * C.height / 100;
-    const taper = .45 + .55 * Math.pow(Math.sin(Math.PI * t), .6);
-    const x = W / 2 - Math.tan(C.angle * D2R) * (y - H / 2) + gauss(r) * (C.width / 100) * W * .5 * taper;
-    return { x, y, th: (-90 - C.angle + gauss(r) * C.jitter * .5) * D2R, t };
+    let x, y;
+    if (C.place === 'center') { x = W / 2 + gauss(r) * W * .2; y = H / 2 + gauss(r) * H * .2; }
+    else { x = (-.05 + r() * 1.1) * W; y = (-.05 + r() * 1.1) * H; }
+    let th = C.angle * D2R;
+    if (C.place === 'flow') th += (fl(x * fs, y * fs) - .5) * Math.PI * 3;
+    th += gauss(r) * C.jitter * .5 * D2R;
+    return { x, y, th };
   };
 }
-// 切り紙の輪郭(両端は斜めに切る)
-function slipShape(r, L, w, chunk) {
-  const cutA = (r() - .5) * w * 1.4, cutB = (r() - .5) * w * 1.4, bend = (r() - .5) * .25, n = chunk ? 5 : 8, pts = [];
-  for (let i = 0; i <= n; i++) pts.push([i / n * L + (i === 0 ? cutA : i === n ? cutB : 0) * .5, -w / 2 + bend * L * Math.sin(Math.PI * i / n) + (r() - .5) * w * (chunk ? .35 : .06)]);
-  for (let i = n; i >= 0; i--) pts.push([i / n * L - (i === 0 ? cutA : i === n ? cutB : 0) * .5, w / 2 + bend * L * Math.sin(Math.PI * i / n) + (r() - .5) * w * (chunk ? .35 : .06)]);
-  return pts;
+// 形:筆跡(両端が細る帯)/ 面(ゆがんだ四角)/ 点(短いかたまり)
+function shapePath(t, r, kind, L, w) {
+  t.beginPath();
+  if (kind === 'block') {
+    const j = () => (r() - .5) * w * .25;
+    t.moveTo(j(), -w / 2 + j()); t.lineTo(L + j(), -w / 2 + j()); t.lineTo(L + j(), w / 2 + j()); t.lineTo(j(), w / 2 + j());
+  } else if (kind === 'dab') {
+    const n = 18, rx = L / 2, ry = w / 2, ph = r() * 7;
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, k = 1 + Math.sin(a * 3 + ph) * .12 + (r() - .5) * .12, x = L / 2 + Math.cos(a) * rx * k, y = Math.sin(a) * ry * k; i ? t.lineTo(x, y) : t.moveTo(x, y); }
+  } else {
+    const n = 20, bend = (r() - .5) * .16 * L, top = [], bot = [];
+    for (let i = 0; i <= n; i++) { const q = i / n, hw = w / 2 * Math.pow(Math.sin(Math.PI * (.04 + q * .92)), .4), y = bend * Math.sin(Math.PI * q); top.push([q * L, y - hw]); bot.push([q * L, y + hw]); }
+    top.forEach((p, i) => i ? t.lineTo(p[0], p[1]) : t.moveTo(p[0], p[1])); bot.reverse().forEach(p => t.lineTo(p[0], p[1]));
+  }
+  t.closePath();
 }
-function crayonStroke(g, r, s, col, o) {
-  const { u, L, w } = o;
+// 質感ごとの塗り
+function texStroke(g, r, s, col, o, tex) {
+  const { u, L, w } = o, T = S.P.tex;
   withTmp(g, s, L * .6 + w * 1.5, t => {
     t.translate(-L * .5, 0);
-    const pts = slipShape(r, L, w, false);
-    poly(t, pts); t.fillStyle = col; t.fill();
-    if (r() < .45) { t.save(); poly(t, pts); t.clip(); t.fillStyle = rgba(shade(col, r() < .5 ? -.22 : .35), .55); t.fillRect(L * r() * .6, -w, L * (.15 + r() * .35), w * 2); t.restore(); }
-    t.globalCompositeOperation = 'destination-out';
-    if (r() * 100 < o.notch) { const n = 1 + Math.floor(r() * 3); for (let k = 0; k < n; k++) { const side = r() < .5 ? -1 : 1, rad = w * (.15 + r() * .3); t.beginPath(); t.arc(L * (.15 + r() * .7), side * (w / 2 + rad * .2), rad, 0, 7); t.fill(); } }
-    t.globalCompositeOperation = 'source-over';
-    patOut(t, GRAIN, r, u, -w, L + w, w * 1.5, o.grain / 100 * .75);
-    if (o.fade > 0) {
-      const end = r() < .55, f = o.fade / 100, fs = L * (1 - f * .7);
-      if (end) { patOut(t, GRAIN, r, u, fs, L + w, w * 1.5, f); patOut(t, GRAIN, r, u, (fs + L) / 2, L + w, w * 1.5, f); }
-      else { patOut(t, GRAIN, r, u, -w, L - fs, w * 1.5, f); patOut(t, GRAIN, r, u, -w, (L - fs) / 2, w * 1.5, f); }
-      const gr = end ? t.createLinearGradient(L * (1 - f * .25), 0, L * 1.05, 0) : t.createLinearGradient(L * f * .25, 0, -L * .05, 0);
-      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
-      t.globalCompositeOperation = 'destination-out'; t.fillStyle = gr; t.fillRect(-w * 2, -w * 2, L + w * 4, w * 4);
+    shapePath(t, r, S.P.comp.shape, L, w);
+    if (tex === 'crayon') {
+      t.fillStyle = col; t.fill();
+      patOut(t, GRAIN, r, u, -w, L + w, w * 1.5, T.grain / 100 * .8);
+      if (T.fade > 0) { const f = T.fade / 100, end = r() < .5; patOut(t, GRAIN, r, u, end ? L * (1 - f * .6) : -w, end ? L + w : L * f * .6, w * 1.5, f); }
+    } else if (tex === 'water') {
+      const gr = r() < .5 ? t.createLinearGradient(0, 0, L, 0) : t.createLinearGradient(0, -w / 2, 0, w / 2);
+      gr.addColorStop(0, rgba(shade(col, -.15), 1)); gr.addColorStop(.5 + (r() - .5) * .4, col); gr.addColorStop(1, rgba(shade(col, .5), .55));
+      t.fillStyle = gr; t.fill();
+      t.lineWidth = 1.8 * u; t.strokeStyle = rgba(shade(col, -.25), .4); t.stroke();          // 乾いた縁に顔料がたまる
+      patOut(t, BLOT, r, u, -w, L + w, w * 1.5, T.mottle / 100 * .9, 1.4);
+    } else {
+      // 不透明(ガッシュ):平らな塗りに、筆の毛の細い筋
+      t.fillStyle = col; t.fill();
+      t.save(); t.clip(); t.globalAlpha = T.grain / 100 * .5;
+      for (let k = 0; k < w / (2 * u); k++) { const y = -w / 2 + r() * w; t.strokeStyle = r() < .5 ? rgba(shade(col, .25), .5) : rgba(shade(col, -.2), .5); t.lineWidth = (.6 + r()) * u; t.beginPath(); t.moveTo(r() * L * .2, y); t.lineTo(L * (.7 + r() * .3), y + (r() - .5) * w * .1); t.stroke(); }
+      t.restore();
+      if (T.fade > 0) patOut(t, GRAIN, r, u, L * (1 - T.fade / 100 * .5), L + w, w * 1.5, T.fade / 100);
     }
-  }, { a: .85 + r() * .15, op: o.blend });
-}
-// 水彩の面:角ばった形を透明に塗り、むらと濃淡の傾きをつける。ときどき縁のぼけた雲
-function washStroke(g, r, s, col, o) {
-  const { u, L, w } = o, cloud = r() < .15;
-  withTmp(g, s, L * .65 + w * 1.5, t => {
-    t.translate(-L * .5, 0);
-    const pts = slipShape(r, L, w, true);
-    const gr = r() < .5 ? t.createLinearGradient(0, 0, L, 0) : t.createLinearGradient(0, -w / 2, 0, w / 2);
-    const k = o.grad / 100;
-    gr.addColorStop(0, rgba(shade(col, -.18 * k), 1)); gr.addColorStop(.5 + (r() - .5) * .4, col); gr.addColorStop(1, rgba(shade(col, .55 * k), 1 - .5 * k));
-    poly(t, pts); t.fillStyle = gr; t.fill();
-    t.lineWidth = 1.6 * u; t.strokeStyle = rgba(shade(col, -.2), .35); t.stroke();
-    patOut(t, BLOT, r, u, -w, L + w, w * 1.5, o.mottle / 100 * .9, 1.4);
-    if (cloud) { const rg = t.createRadialGradient(L / 2, 0, w * .2, L / 2, 0, Math.max(L, w) * .6); rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,1)'); t.globalCompositeOperation = 'destination-out'; t.fillStyle = rg; t.fillRect(-w, -w * 2, L + w * 2, w * 4); }
-  }, { a: o.alpha / 100 * (.65 + r() * .35), op: o.blend });
-}
-// カプセル:丸い端の太い線。光の筋と影の縁。白いカプセルは画面を白く抜く
-function capsStroke(g, r, s, col, o, white) {
-  const { u, L, w } = o, bend = (r() - .5) * L * .25;
-  withTmp(g, s, L * .65 + w * 1.5, t => {
-    t.translate(-L * .5, 0); t.lineCap = 'round';
-    const path = (dy, a0 = 0, a1 = 1) => { t.beginPath(); const n = 16; for (let i = 0; i <= n; i++) { const q = a0 + (a1 - a0) * i / n, x = q * L, y = bend * Math.sin(Math.PI * q) + dy; i ? t.lineTo(x, y) : t.moveTo(x, y); } };
-    t.lineWidth = w; t.strokeStyle = white ? '#ffffff' : col; path(0); t.stroke();
-    if (!white) {
-      t.lineWidth = w * .2; t.strokeStyle = rgba(shade(col, -.3), .45); path(w * .32, .02, .98); t.stroke();
-      if (o.shine) { t.lineWidth = w * .14; t.strokeStyle = `rgba(255,255,255,${.85 * o.shine / 100})`; path(-w * .2, .1, .7 + r() * .25); t.stroke(); }
-      patOut(t, BLOT, r, u, -w, L + w, w * 1.2, .35, 1);
-    }
-  }, { a: white ? 1 : .92, op: white ? 'source-over' : o.blend });
+  }, { a: tex === 'water' ? T.alpha / 100 * (.65 + r() * .35) : Math.min(1, T.alpha / 100 + .15) * (.9 + r() * .1), op: o.blend });
 }
 function renderSlip(W, H) {
-  const P = S.P, c = mk(W, H), g = c.getContext('2d'), u = Math.min(W, H) / 800, pal = S.pal.length ? S.pal : ['#222222'];
+  const P = S.P, C = P.comp, T = P.tex, c = mk(W, H), g = c.getContext('2d'), u = Math.min(W, H) / 800, pal = S.pal.length ? S.pal : ['#222222'];
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
-  const blend = P.comp.blend === 'multiply' ? 'multiply' : 'source-over';
-  const layer = (k, f) => { const r = rng(hash(S.seed, k, 9)), place = placer(W, H, r); f(r, place); };
-  layer(1, (r, place) => { const K = P.wash; for (let i = 0; i < K.n; i++) washStroke(g, r, place(), pick(r, pal), { u, L: H * .42 * K.len / 100 * (.5 + r()), w: u * 200 * K.width / 100 * (.4 + r() * .8), mottle: K.mottle, grad: K.grad, alpha: K.alpha, blend }); });
-  layer(2, (r, place) => { const K = P.crayon; for (let i = 0; i < K.n; i++) crayonStroke(g, r, place(), pick(r, pal), { u, L: H * .42 * K.len / 100 * (.5 + r()), w: u * 170 * K.width / 100 * (.35 + r() * .8), grain: K.grain, fade: K.fade, notch: K.notch, blend }); });
-  layer(3, (r, place) => { const K = P.caps; const warm = pal.slice().sort((a, b) => { const A = hex2rgb(a), B = hex2rgb(b); return (B[0] - B[2]) - (A[0] - A[2]); }).slice(0, 2);
-    for (let i = 0; i < K.n; i++) { const white = r() * 100 < K.white; capsStroke(g, r, place(), r() < .7 ? pick(r, warm) : pick(r, pal), { u, L: H * .3 * K.len / 100 * (.5 + r()), w: u * 60 * K.width / 100 * (.6 + r() * .6), shine: K.shine, blend }, white); } });
-  layer(4, (r, place) => {
-    const K = P.cut; g.save(); g.strokeStyle = '#ffffff'; g.fillStyle = '#ffffff'; g.lineCap = 'round';
-    for (let i = 0; i < K.pipes; i++) {
-      const a = place(), b = place(), lw = u * K.pw * (.7 + r() * .6);
-      g.lineWidth = lw; g.beginPath(); g.moveTo(a.x, a.y); g.bezierCurveTo(a.x + (r() - .5) * W * .4, a.y + (r() - .5) * H * .2, b.x + (r() - .5) * W * .4, b.y + (r() - .5) * H * .2, b.x, b.y); g.stroke();
-      g.beginPath(); g.arc(b.x, b.y, lw * 1.3, 0, 7); g.fill();
-    }
-    for (let i = 0; i < K.holes; i++) { const s = place(); g.beginPath(); g.arc(s.x + (r() - .5) * W * .15, s.y, u * 40 * K.hs / 100 * (.4 + r()), 0, 7); g.fill(); }
-    g.restore();
-  });
+  const blend = T.blend === 'multiply' ? 'multiply' : 'source-over', r = rng(hash(S.seed, 9)), place = placer(W, H, r), list = [];
+  for (let i = 0; i < C.n; i++) {
+    const tex = T.kind === 'mix' ? pick(r, ['crayon', 'water', 'gouache']) : T.kind;
+    const sz = C.size / 100, L = Math.min(W, H) * .5 * sz * (.4 + r() * .9), w = L * (1 - C.ratio / 100 * .9) * (.6 + r() * .6);
+    list.push({ tex, s: place(), col: pick(r, pal), L, w, k: r() });
+  }
+  // 水彩を下、不透明を上に
+  const order = { water: 0, crayon: 1, gouache: 2 };
+  list.sort((a, b) => order[a.tex] - order[b.tex] || a.k - b.k).forEach(o => texStroke(g, rng(hash(S.seed, Math.floor(o.k * 1e9))), o.s, o.col, { u, L: o.L, w: o.w, blend }, o.tex));
   return c;
 }
 
@@ -798,21 +756,20 @@ function renderFlow() {
       `                    ─▶ ${on(P.rain.n, `U5 SCRATCH ${P.rain.n} ${P.rain.angle}°`.padEnd(24))} ─┘`
     ];
   } else {
-    const sw = S.pal.map(c => `<i style="color:${c}">■</i>`).join('');
+    const sw = S.pal.map(c => `<i style="color:${c}">■</i>`).join(''), C = P.comp, T = P.tex;
     lines = [
-      `pal ${sw}${' '.repeat(Math.max(1, 10 - S.pal.length))}─▶ U1 COMP w${P.comp.width} h${P.comp.height} ${P.comp.angle}° ${P.comp.blend}`,
-      `                ├─▶ ${on(P.wash.n, `U3 WASH ×${P.wash.n}`.padEnd(18))} ─┐`,
-      `                ├─▶ ${on(P.crayon.n, `U2 CRY  ×${P.crayon.n}`.padEnd(18))} ─┼─▶ ${on(P.cut.pipes + P.cut.holes, `U5 CUT ${P.cut.pipes}+${P.cut.holes}`)} ─▶ ${on(P.view.frame === 'wall', `U6 ${P.view.frame}`)} ─▶ OUT`,
-      `                └─▶ ${on(P.caps.n, `U4 CAPS ×${P.caps.n}`.padEnd(18))} ─┘   seed ${S.seed}`
+      `pal ${sw}${' '.repeat(Math.max(1, 10 - S.pal.length))}─┐`,
+      `seed ${String(S.seed).padEnd(10)}─┼─▶ U1 COMP ${C.place} ${C.shape} ×${C.n} ─▶ U2 TEXTURE ${T.kind} ${T.blend} ─▶ ${on(P.view.frame === 'wall', `U6 ${P.view.frame}`)} ─▶ OUT`,
+      `                 └─  size${C.size} ratio${C.ratio} ${C.angle}°±${C.jitter}`
     ];
   }
   $('#flow').innerHTML = lines.join('\n');
 }
 function renderReadouts() {
   const P = S.P, set = (k, t) => { const e = $(`[data-readout="${k}"]`); if (e) e.textContent = t; };
-  set('comp', `${P.comp.blend}`); set('crayon', `${P.crayon.n} 片`); set('wash', `${P.wash.n} 面 · ${P.wash.alpha}%`); set('caps', `${P.caps.n} 本 · 白 ${P.caps.white}%`); set('cut', `曲線 ${P.cut.pipes} · 穴 ${P.cut.holes}`);
+  set('comp', `${P.comp.place} · ${P.comp.shape} · ${P.comp.n}`); set('tex', `${P.tex.kind} · ${P.tex.alpha}%`);
   set('field', `${P.field.color} + ${P.field.color2} · つや ${P.field.gloss}`); set('mass', `${P.mass.shape} · ${P.mass.cover}%`); set('matter', `${P.matter.kind} · ${P.matter.layers} 層 · 厚み ${P.matter.height}`); set('drip', `${P.drip.n} 本`); set('rain', `${P.rain.n} · ${P.rain.angle}°`);
-  $('#engInfo').textContent = P.engine === 'matter' ? `MATTER · ${(MCOLORS.find(c => c[1] === P.field.color) || ['手で選んだ色'])[0]}` : `SLIP · ${S.pal.length} 色`;
+  $('#engInfo').textContent = P.engine === 'matter' ? `MATTER · ${(MCOLORS.find(c => c[1] === P.field.color) || ['手で選んだ色'])[0]}` : `TEXTURE · ${S.pal.length} 色`;
   $$('[data-engine]').forEach(e => e.hidden = e.dataset.engine !== P.engine);
 }
 function renderMeta() { const o = $('#out'); $('#outMeta').textContent = `${o.width}×${o.height} · ${PATCHES[S.patch] ? PATCHES[S.patch].name : ''}`; }
@@ -930,7 +887,7 @@ PATCHES.forEach((p, i) => { const o = el('option'); o.value = i; o.textContent =
 patchSel.value = S.patch;
 patchSel.addEventListener('change', () => {
   const p = PATCHES[+patchSel.value];
-  S.patch = +patchSel.value; store.set('paintsynth2.patch', S.patch);
+  S.patch = +patchSel.value; store.set('paintsynth3.patch', S.patch);
   S.P = merge(merge(DEFAULT, { touch: S.P.touch }), p.p); saveP();
   if (p.pal) { S.pal = PALS[p.pal].c.slice(); savePal(); }
   syncAll(); run(true);

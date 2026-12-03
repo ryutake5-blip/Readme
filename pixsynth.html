@@ -851,8 +851,15 @@ $('#out').addEventListener('click', e => {
   composite();
 });
 
+// claude.ai のビューアの中では downloads を使い、それ以外ではふつうのダウンロードリンクで保存する
+let dlNS;
+if (window.claude && window.claude.use) window.claude.use('downloads').then(ns => { dlNS = ns; }).catch(() => {});
+async function saveFile(filename, blob) {
+  if (dlNS) { try { await dlNS.save({ filename, data: blob }); } catch (e) { toast('保存しませんでした。'); } return; }
+  const a = el('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 $('#png').addEventListener('click', () => {
-  $('#out').toBlob(bl => { const a = el('a'); a.href = URL.createObjectURL(bl); a.download = `pixsynth-${String(S.gen).padStart(4, '0')}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+  $('#out').toBlob(bl => saveFile(`pixsynth-${String(S.gen).padStart(4, '0')}.png`, bl));
 });
 $('#copy').addEventListener('click', () => {
   $('#out').toBlob(async bl => {
@@ -882,7 +889,7 @@ function renderMem() {
     const cap = el('figcaption'); cap.textContent = m.title;
     const foot = el('div', 'foot');
     const dl = el('button', 'linkbtn'); dl.type = 'button'; dl.textContent = 'save';
-    dl.onclick = () => { const a = el('a'); a.href = m.full || m.thumb; a.download = `pixsynth-${m.title}.jpg`; a.click(); };
+    dl.onclick = async () => saveFile(`pixsynth-${m.title}.jpg`, await (await fetch(m.full || m.thumb)).blob());
     const rm = el('button', 'linkbtn'); rm.type = 'button'; rm.textContent = 'del';
     rm.onclick = () => { S.mem.splice(i, 1); store.set('pixsynth.mem', S.mem); renderMem(); };
     const dt = el('span'); dt.textContent = new Date(m.at).toLocaleDateString('ja-JP');

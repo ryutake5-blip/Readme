@@ -889,7 +889,7 @@ function renderMem() {
     const cap = el('figcaption'); cap.textContent = m.title;
     const foot = el('div', 'foot');
     const dl = el('button', 'linkbtn'); dl.type = 'button'; dl.textContent = 'save';
-    dl.onclick = async () => saveFile(`pixsynth-${m.title}.jpg`, await (await fetch(m.full || m.thumb)).blob());
+    dl.onclick = () => { const u = m.full || m.thumb, bin = atob(u.split(',')[1]), arr = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k); saveFile(`pixsynth-${m.title}.jpg`, new Blob([arr], { type: 'image/jpeg' })); };
     const rm = el('button', 'linkbtn'); rm.type = 'button'; rm.textContent = 'del';
     rm.onclick = () => { S.mem.splice(i, 1); store.set('pixsynth.mem', S.mem); renderMem(); };
     const dt = el('span'); dt.textContent = new Date(m.at).toLocaleDateString('ja-JP');

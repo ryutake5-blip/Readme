@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PAINTSYNTH</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VERSYNTH / PIXSYNTH と同じ基板の画面。絵だけが色を持つ。
+   ナイフ・クレヨン・点・垂れ・引っかき を5つのオシレーターとして混ぜ、地塗り→構図→切り抜き→展示 の順に通す */
+:root{
+  --bg:#ffffff; --ink:#000000; --mid:#6f6f6f; --rule:#000000; --hair:#cfcfcf; --fill:#f2f2f2;
+  --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Menlo,Consolas,"Osaka-Mono","MS Gothic",monospace;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif;
+}
+@media (prefers-color-scheme: dark){ :root{ --bg:#000000; --ink:#ffffff; --mid:#8c8c8c; --rule:#ffffff; --hair:#3a3a3a; --fill:#141414; color-scheme:dark; } }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:12.5px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 48px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:1px dashed var(--ink);outline-offset:2px}
+.hdr{display:flex;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:14px}
+.hdr h1{font-size:12.5px;font-weight:700;margin:0;letter-spacing:.08em}
+.hdr .kv{display:flex;gap:4px 16px;flex-wrap:wrap;color:var(--mid)}
+.hdr .kv b{color:var(--ink);font-weight:400}
+.hdr a{color:var(--mid)}
+.flow{border:1px solid var(--rule);padding:10px 12px;margin:0 0 14px;overflow-x:auto}
+.flow pre{margin:0;font:inherit;line-height:1.45;white-space:pre}
+.flow .on{font-weight:700}.flow .off{color:var(--mid)}
+.flow i{font-style:normal}
+.grid{display:grid;gap:14px;min-width:0}
+.g-main{grid-template-columns:minmax(0,4fr) minmax(0,7fr)}
+.g-board{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px}
+.g-foot{grid-template-columns:minmax(0,7fr) minmax(0,5fr);margin-top:14px}
+@media (max-width:980px){.g-main,.g-foot{grid-template-columns:minmax(0,1fr)}.g-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.g-board{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.u{border:1px solid var(--rule);min-width:0;position:relative;display:flex;flex-direction:column}
+.u > header{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--rule);padding:3px 8px;background:var(--fill)}
+.u > header b{font-weight:700;letter-spacing:.06em}
+.u > header span{color:var(--mid)}
+.u .body{padding:8px;display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.u::before,.u::after{content:"";position:absolute;width:5px;height:5px;border:1px solid var(--rule);border-radius:50%;background:var(--bg);top:-3px}
+.u::before{left:10px}.u::after{right:10px}
+.u.held{outline:1px solid var(--ink);outline-offset:2px}
+.hbtn{background:none;border:0;padding:0;cursor:pointer;color:var(--mid);font:inherit}
+.hbtn[aria-pressed="true"]{color:var(--ink);font-weight:700}
+.tbtn{background:var(--bg);border:1px solid var(--rule);padding:0 8px;cursor:pointer;border-radius:0}
+.tbtn:hover{background:var(--fill)}
+.tbtn:active{background:var(--ink);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+select{background:var(--bg);border:1px solid var(--rule);padding:0 4px;border-radius:0;max-width:100%}
+.desc{color:var(--mid);margin:2px 0}
+.mid{color:var(--mid)}
+
+/* パレット */
+.swatches{display:flex;flex-wrap:wrap;gap:4px}
+.sw-c{width:30px;height:30px;border:1px solid var(--rule);cursor:pointer;padding:0;position:relative}
+.sw-c:hover::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff}
+.sw-add{width:30px;height:30px;border:1px dashed var(--rule);display:grid;place-items:center;cursor:pointer;position:relative;overflow:hidden}
+.sw-add input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop{border:1px dashed var(--hair);padding:10px;text-align:center;color:var(--mid);cursor:pointer}
+.drop.drag{border-color:var(--ink);color:var(--ink)}
+.drop img{max-width:100%;max-height:140px;display:block;margin:6px auto 0}
+
+/* 出力 */
+.out-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;border-bottom:1px dashed var(--hair);padding-bottom:6px;margin-bottom:8px}
+.out-title{font-family:var(--serif);font-size:18px;font-weight:400;margin:0;cursor:pointer}
+#outMeta{color:var(--mid)}
+.cv-wrap{border:1px solid var(--rule);line-height:0;display:flex;justify-content:center;background:var(--fill)}
+#out{max-width:100%;max-height:78vh;height:auto;display:block}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.acts .tbtn{padding:2px 10px}
+#go{background:var(--ink);color:var(--bg)}
+#go:hover{opacity:.85}
+
+/* パラメータ */
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;grid-template-areas:"lab val" "rng rng";column-gap:6px;margin:2px 0}
+.sl label{grid-area:lab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl label small,.sw > span:first-child small{color:var(--mid);font-size:inherit}
+.sl output{grid-area:val;text-align:right;font-variant-numeric:tabular-nums}
+.sl input{grid-area:rng}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}
+input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:7px;height:12px;background:var(--ink);margin-top:-6px;border:0;border-radius:0}
+input[type=range]::-moz-range-thumb{width:7px;height:12px;background:var(--ink);border:0;border-radius:0}
+.sw{display:flex;flex-wrap:wrap;gap:0 10px;align-items:center;margin:2px 0}
+.sw > span:first-child{width:100%}
+.sw > label{cursor:pointer;white-space:nowrap;color:var(--mid)}
+.sw > label::before{content:"( ) "}
+.sw > label:has(input:checked){color:var(--ink)}
+.sw > label:has(input:checked)::before{content:"(•) "}
+.sw input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
+.sw label:has(input:focus-visible){outline:1px dashed var(--ink)}
+#seed{border:0;border-bottom:1px solid var(--ink);width:8em;padding:0 2px;background:none;border-radius:0}
+.readout{margin-top:auto;padding-top:6px;border-top:1px dotted var(--hair);color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* メモリー */
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.mem figure{margin:0;border:1px solid var(--hair);padding:4px;display:flex;flex-direction:column;gap:3px}
+.mem img{width:100%;display:block;cursor:pointer}
+.mem figcaption{font-family:var(--serif);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mem .foot{display:flex;gap:8px;color:var(--mid);flex-wrap:wrap}
+.linkbtn{background:none;border:0;padding:0;cursor:pointer;color:var(--ink);text-decoration:underline;font:inherit}
+footer{margin-top:14px;border-top:1px solid var(--rule);padding-top:6px;color:var(--mid);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+footer a{color:inherit}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:3px 10px;display:none;z-index:20;max-width:calc(100% - 32px)}
+.toast.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hdr">
+  <h1>PAINTSYNTH / GESTURE PAINTING SYNTHESIZER</h1>
+  <div class="kv"><span>gen <b id="gen">0000</b></span><span><b id="ms">—</b> ms</span><span>Ctrl+Enter = RUN</span><a href="pixsynth.html">→ PIXSYNTH</a><a href="index.html">→ VERSYNTH</a></div>
+</div>
+
+<div class="flow" aria-label="信号の流れ"><pre id="flow"></pre></div>
+
+<div class="grid g-main">
+  <div class="col">
+    <section class="u"><header><b>U0 PAL</b><span>作風とパレット</span></header><div class="body">
+      <div class="sw"><span>作風 <small>preset</small></span><select id="patch" aria-label="作風"></select></div>
+      <span>パレット <small class="mid">pal · 押すと外す</small></span>
+      <div class="swatches" id="swatches"></div>
+      <div class="drop" id="drop" tabindex="0" role="button">自分の絵の写真をドロップ / 押して選ぶ<br><span class="mid">→ その絵の色でパレットを作る</span><div id="dropPrev"></div></div>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="readout" id="palInfo"></div>
+    </div></section>
+    <section class="u"><header><b>U9 VIEW</b><span>判型と展示</span></header><div class="body">
+      <div class="sw" data-path="view.aspect" data-label="判型" data-opts="4x5:4:5|3x4:3:4|2x3:2:3|1x1:1:1|5x4:5:4"></div>
+      <div class="sw" data-path="view.frame" data-label="展示" data-opts="none:絵だけ|wall:壁に立てかける"></div>
+      <div class="sw" data-path="view.blend" data-label="重ね方" data-opts="normal:不透明|multiply:透ける"></div>
+      <div class="sw" data-path="view.live" data-label="即時反映" data-opts="on:on|off:off"></div>
+      <div class="sw"><span><label for="seed">種 <small>master.seed</small></label></span><input id="seed" type="text" inputmode="numeric"></div>
+    </div></section>
+  </div>
+
+  <section class="u"><header><b>OUT</b><span>出力</span></header><div class="body">
+    <div class="out-head"><h2 class="out-title" id="outTitle" title="押すと題が変わります"></h2><span id="outMeta"></span></div>
+    <div class="cv-wrap"><canvas id="out" width="800" height="1000" aria-label="描いた絵"></canvas></div>
+    <div class="acts">
+      <button type="button" class="tbtn" id="go">RUN もう一度</button>
+      <button type="button" class="tbtn" id="store">STORE とっておく</button>
+      <button type="button" class="tbtn" id="png">PNG</button>
+      <button type="button" class="tbtn" id="png2">PNG ×2</button>
+      <button type="button" class="tbtn" id="copy">COPY</button>
+    </div>
+    <p class="desc">各部品の [ ] で、その層の筆跡を保持(HOLD)。RUN しても保持した層は同じ筆跡のまま、つまみには反応します。</p>
+  </div></section>
+</div>
+
+<div class="grid g-board">
+  <section class="u"><header><b>U1 GND</b><span>地塗り</span></header><div class="body">
+    <div class="sw" data-path="ground.color" data-label="地の色" data-opts="white:白|cream:生成り|gray:灰|black:黒"></div>
+    <div class="sl" data-path="ground.weave" data-label="布目" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="ground.impasto" data-label="白の盛り上げ" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="ground.under" data-label="下塗りの筆" data-min="0" data-max="100"></div>
+    <div class="readout" data-readout="ground"></div>
+  </div></section>
+  <section class="u"><header><b>U2 COMP</b><span>構図</span></header><div class="body">
+    <div class="sw" data-path="comp.mode" data-label="置き方" data-opts="column:中央の柱|field:画面いっぱい"></div>
+    <div class="sl" data-path="comp.width" data-label="柱の幅 %" data-min="4" data-max="40"></div>
+    <div class="sl" data-path="comp.height" data-label="柱の高さ %" data-min="30" data-max="95"></div>
+    <div class="sl" data-path="comp.angle" data-label="傾き °" data-min="-45" data-max="45"></div>
+    <div class="sl" data-path="comp.jitter" data-label="筆の向きの乱れ °" data-min="0" data-max="90"></div>
+    <div class="readout" data-readout="comp"></div>
+  </div></section>
+  <section class="u" data-layer="knife"><header><b>U3 KNF</b><span>ナイフ・指 <button type="button" class="hbtn" data-hold="knife">[ ]</button></span></header><div class="body">
+    <div class="sl" data-path="knife.n" data-label="筆の数" data-min="0" data-max="160"></div>
+    <div class="sl" data-path="knife.len" data-label="長さ" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="knife.width" data-label="幅" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="knife.marble" data-label="混色の筋" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="knife.ridge" data-label="盛り上がり" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="knife.dry" data-label="かすれ" data-min="0" data-max="100"></div>
+    <div class="readout" data-readout="knife"></div>
+  </div></section>
+  <section class="u" data-layer="crayon"><header><b>U4 CRY</b><span>クレヨン紙片 <button type="button" class="hbtn" data-hold="crayon">[ ]</button></span></header><div class="body">
+    <div class="sl" data-path="crayon.n" data-label="紙片の数" data-min="0" data-max="120"></div>
+    <div class="sl" data-path="crayon.len" data-label="長さ" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="crayon.width" data-label="幅" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="crayon.grain" data-label="ざらつき" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="crayon.fade" data-label="かすれ" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="crayon.notch" data-label="かじり %" data-min="0" data-max="100"></div>
+    <div class="readout" data-readout="crayon"></div>
+  </div></section>
+  <section class="u" data-layer="dab"><header><b>U5 DAB</b><span>点・しずく <button type="button" class="hbtn" data-hold="dab">[ ]</button></span></header><div class="body">
+    <div class="sl" data-path="dab.n" data-label="点の数" data-min="0" data-max="200"></div>
+    <div class="sl" data-path="dab.size" data-label="大きさ" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="dab.white" data-label="白の割合 %" data-min="0" data-max="100"></div>
+    <div class="readout" data-readout="dab"></div>
+  </div></section>
+  <section class="u" data-layer="drip"><header><b>U6 DRP</b><span>垂れ <button type="button" class="hbtn" data-hold="drip">[ ]</button></span></header><div class="body">
+    <div class="sl" data-path="drip.n" data-label="線の数" data-min="0" data-max="40"></div>
+    <div class="sl" data-path="drip.len" data-label="長さ" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="drip.bead" data-label="玉 %" data-min="0" data-max="100"></div>
+    <div class="readout" data-readout="drip"></div>
+  </div></section>
+  <section class="u" data-layer="scratch"><header><b>U7 SCR</b><span>引っかき <button type="button" class="hbtn" data-hold="scratch">[ ]</button></span></header><div class="body">
+    <div class="sl" data-path="scratch.n" data-label="束の数" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="scratch.len" data-label="長さ" data-min="5" data-max="100"></div>
+    <div class="sl" data-path="scratch.bundle" data-label="1束の線" data-min="1" data-max="12"></div>
+    <div class="readout" data-readout="scratch"></div>
+  </div></section>
+  <section class="u"><header><b>U8 CUT</b><span>切り抜き</span></header><div class="body">
+    <div class="sl" data-path="cut.n" data-label="穴の数" data-min="0" data-max="40"></div>
+    <div class="sl" data-path="cut.size" data-label="大きさ" data-min="5" data-max="100"></div>
+    <p class="desc">絵具の層を丸く抜き、地を見せる</p>
+    <div class="readout" data-readout="cut"></div>
+  </div></section>
+</div>
+
+<div class="grid g-foot">
+  <section class="u"><header><b>MEM</b><span>とっておいた絵 <span id="memCount">0</span></span></header>
+    <div class="body"><div class="mem" id="mem"></div></div></section>
+  <section class="u"><header><b>README</b><span>使い方</span></header><div class="body">
+    <p class="desc">U3〜U7 の5つの描き方(オシレーター)を、それぞれの「数」で混ぜます。U1 地塗り → 筆跡 → U8 切り抜き → U9 展示 の順に重ねます。</p>
+    <p class="desc">作風のプリセットは、あなたの絵(ナイフの炎・水、縦の流れ、森の雨、夜の引っかき、器)とデジタルの紙片の作品から取りました。自分の絵の写真を U0 に落とすと、その色でパレットを作ります。</p>
+    <p class="desc">つまみを動かしても種は変わらないので筆跡は保たれます。RUN で新しい種になります。パレット・設定・メモリーはこのブラウザにだけ保存されます。</p>
+  </div></section>
+</div>
+
+<footer><span>paintsynth</span><span>外部ライブラリ・Webフォントなし · <a href="pixsynth.html">pixsynth</a> · <a href="index.html">versynth</a></span></footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const el = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+let toastT;
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
+
+/* ---------- 乱数 ---------- */
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function hash(...n) { let h = 2166136261; for (const x of n) { h ^= x; h = Math.imul(h, 16777619); h ^= h >>> 13; } return h >>> 0; }
+const gauss = r => { const u = Math.max(1e-6, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+const D2R = Math.PI / 180;
+
+/* ---------- 作風(あなたの作品から) ---------- */
+const PALS = {
+  fire:   ['#a3122a', '#6e0f1a', '#f3dc1e', '#e98a2b', '#e46b7a', '#f6f4ef'],
+  water:  ['#2f7fd8', '#6aa6e8', '#2a9d55', '#0e5a2e', '#3aa38a', '#f6f4ef'],
+  vessel: ['#1b1f3a', '#d42a3a', '#f2f0ea', '#2a4aa0', '#1f5a4a', '#7a1424'],
+  stream: ['#f0a21e', '#2265b8', '#2a9a7a', '#2e5a3a', '#8a4aa8', '#d8382a', '#8a6a3a', '#f4f1ea'],
+  forest: ['#3b78c2', '#1c2f6a', '#2f7a3c', '#c8c43a', '#f0d22a', '#c8302a', '#8a1e22', '#f4f2ec'],
+  night:  ['#5a3a8a', '#7a3a5a', '#e8788a', '#f0a060', '#d8c84a', '#2a8a5a', '#1e2350', '#3a5ab0'],
+  slipA:  ['#f6a81a', '#3c8ae8', '#6abf3a', '#f2661e', '#f8c88a', '#78aaee'],
+  slipB:  ['#1240a8', '#13809a', '#f01a12', '#a01a5a', '#d8ecd0', '#fbd8cc', '#f8f6d0'],
+  slipC:  ['#e8480e', '#f6e40a', '#6abf2a', '#0e7090', '#6adcf2', '#fca80a', '#e47cec']
+};
+const DEFAULT = {
+  ground: { color: 'white', weave: 0, impasto: 0, under: 0 },
+  comp: { mode: 'column', width: 16, height: 78, angle: 8, jitter: 30 },
+  knife: { n: 0, len: 30, width: 30, marble: 50, ridge: 50, dry: 40 },
+  crayon: { n: 30, len: 40, width: 50, grain: 35, fade: 55, notch: 55 },
+  dab: { n: 0, size: 30, white: 50 },
+  drip: { n: 0, len: 50, bead: 50 },
+  scratch: { n: 0, len: 40, bundle: 4 },
+  cut: { n: 0, size: 30 },
+  view: { aspect: '2x3', frame: 'none', blend: 'normal', live: 'on' }
+};
+const Z = { knife: { n: 0 }, crayon: { n: 0 }, dab: { n: 0 }, drip: { n: 0 }, scratch: { n: 0 }, cut: { n: 0 } };
+const PATCHES = [
+  { name: '紙片 — 明るいクレヨン', pal: 'slipC', p: {} },
+  { name: '紙片 — 青と赤', pal: 'slipB', p: { crayon: { n: 24, len: 50, width: 34, grain: 50, fade: 70, notch: 20 }, comp: { angle: 25, jitter: 20, width: 18, height: 62 }, view: { blend: 'multiply' } } },
+  { name: '紙片 — 炎のかたち', pal: 'slipA', p: { crayon: { n: 40, len: 55, width: 24, grain: 45, fade: 65, notch: 65 }, comp: { angle: 14, jitter: 16, width: 11, height: 82 }, view: { blend: 'multiply' } } },
+  { name: '炎 — ナイフ', pal: 'fire', p: { ...Z, ground: { weave: 35, impasto: 45 }, comp: { width: 9, height: 84, angle: 0, jitter: 30 }, knife: { n: 120, len: 26, width: 24, marble: 80, ridge: 60, dry: 55 }, dab: { n: 22, size: 16, white: 0 }, view: { aspect: '4x5', frame: 'wall', blend: 'normal' } } },
+  { name: '水 — ナイフ', pal: 'water', p: { ...Z, ground: { weave: 35, impasto: 75 }, comp: { width: 17, height: 82, angle: 4, jitter: 40 }, knife: { n: 130, len: 24, width: 22, marble: 60, ridge: 60, dry: 65 }, dab: { n: 14, size: 14, white: 0 }, view: { aspect: '4x5', frame: 'wall', blend: 'normal' } } },
+  { name: '縦の流れ', pal: 'stream', p: { ...Z, ground: { weave: 55, under: 60 }, comp: { mode: 'field', angle: 0, jitter: 5 }, knife: { n: 50, len: 55, width: 45, marble: 40, ridge: 20, dry: 75 }, dab: { n: 10, size: 22, white: 95 }, view: { aspect: '5x4', frame: 'none', blend: 'normal' } } },
+  { name: '森の雨', pal: 'forest', p: { ...Z, ground: { weave: 40, under: 85 }, comp: { mode: 'field', angle: 0, jitter: 50 }, knife: { n: 70, len: 12, width: 30, marble: 40, ridge: 40, dry: 50 }, dab: { n: 80, size: 26, white: 60 }, drip: { n: 7, len: 75, bead: 60 }, view: { aspect: '3x4', frame: 'wall', blend: 'normal' } } },
+  { name: '夜の引っかき', pal: 'night', p: { ...Z, ground: { weave: 30, under: 95 }, comp: { mode: 'field', angle: 20, jitter: 40 }, knife: { n: 70, len: 25, width: 40, marble: 70, ridge: 30, dry: 80 }, scratch: { n: 45, len: 45, bundle: 5 }, dab: { n: 8, size: 16, white: 50 }, view: { aspect: '3x4', frame: 'wall', blend: 'normal' } } },
+  { name: '器 — 紺と赤と白', pal: 'vessel', p: { ...Z, ground: { color: 'gray', weave: 0 }, comp: { width: 26, height: 62, angle: 0, jitter: 80 }, knife: { n: 150, len: 9, width: 28, marble: 85, ridge: 70, dry: 30 }, dab: { n: 50, size: 14, white: 70 }, cut: { n: 4, size: 45 }, view: { aspect: '1x1', frame: 'none', blend: 'normal' } } }
+];
+const merge = (a, b) => { const o = JSON.parse(JSON.stringify(a)); for (const k in b || {}) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) o[k] = merge(o[k] || {}, b[k]); else o[k] = b[k]; } return o; };
+const getP = (P, path) => path.split('.').reduce((o, k) => o[k], P);
+const setP = (P, path, v) => { const ks = path.split('.'); const last = ks.pop(); ks.reduce((o, k) => o[k], P)[last] = v; };
+
+const LAYERS = ['knife', 'crayon', 'dab', 'drip', 'scratch'];
+const S = {
+  P: merge(DEFAULT, store.get('paintsynth.params', {})),
+  pal: store.get('paintsynth.pal', PALS.slipC.slice()),
+  palFrom: store.get('paintsynth.palFrom', '紙片 — 明るいクレヨン'),
+  patch: store.get('paintsynth.patch', 0),
+  seed: store.get('paintsynth.seed', 20261203),
+  gen: store.get('paintsynth.gen', 0),
+  held: store.get('paintsynth.held', {}),
+  lseed: store.get('paintsynth.lseed', {}),
+  cache: {},
+  mem: store.get('paintsynth.mem', [])
+};
+const saveP = () => store.set('paintsynth.params', S.P);
+const savePal = () => { store.set('paintsynth.pal', S.pal); store.set('paintsynth.palFrom', S.palFrom); };
+
+/* ---------- 色 ---------- */
+const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const rgb2hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+const rgba = (h, a) => { const c = hex2rgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+const shade = (h, k) => rgb2hex(hex2rgb(h).map(v => k > 0 ? v + (255 - v) * k : v * (1 + k)));
+const luma = c => .299 * c[0] + .587 * c[1] + .114 * c[2];
+const WHITE = '#f6f4ef';
+const GROUND = { white: '#fbfbf9', cream: '#f2ecdf', gray: '#c9c7c2', black: '#16151a' };
+
+/* ---------- 素材テクスチャ(一度だけ作る) ---------- */
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const GRAIN = (() => {
+  // クレヨンのざらつき:向きのそろった短い線を重ねた紙目
+  const c = mk(256, 256), g = c.getContext('2d'), r = rng(7);
+  for (let i = 0; i < 14000; i++) {
+    const x = r() * 256, y = r() * 256, l = 2 + r() * 16;
+    g.fillStyle = `rgba(0,0,0,${(r() * r()).toFixed(3)})`;
+    g.fillRect(x, y, l, .6 + r() * 1.4);
+    if (x + l > 256) g.fillRect(x - 256, y, l, 1);
+  }
+  return c;
+})();
+const SPECK = (() => {
+  // 壁の吹き付けの粒
+  const c = mk(200, 200), g = c.getContext('2d'), r = rng(11);
+  for (let i = 0; i < 5000; i++) { const s = .6 + r() * 2.6; g.fillStyle = r() < .5 ? `rgba(255,255,255,${r() * .22})` : `rgba(0,0,0,${r() * .28})`; g.beginPath(); g.arc(r() * 200, r() * 200, s, 0, 7); g.fill(); }
+  return c;
+})();
+
+// 1筆ぶんの作業用キャンバス(筆の周りだけ)。描いてから影つきで本画面へ移す
+const TMP = mk(64, 64);
+function withTmp(g, s, R, fn, shadow) {
+  const sz = Math.ceil(R * 2);
+  if (TMP.width < sz || TMP.height < sz) { TMP.width = Math.max(TMP.width, sz); TMP.height = Math.max(TMP.height, sz); }
+  const t = TMP.getContext('2d');
+  t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, sz, sz);
+  t.translate(R, R); t.rotate(s.th);
+  fn(t);
+  t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1;
+  g.save();
+  if (shadow) { g.shadowColor = shadow.c; g.shadowBlur = shadow.b; g.shadowOffsetX = shadow.x; g.shadowOffsetY = shadow.y; }
+  if (shadow && shadow.a != null) g.globalAlpha = shadow.a;
+  if (shadow && shadow.op) g.globalCompositeOperation = shadow.op;
+  g.drawImage(TMP, 0, 0, sz, sz, s.x - R, s.y - R, sz, sz);
+  g.restore();
+}
+// ざらつきで抜く(x0 より先だけ、強さ a)
+function grainOut(t, r, u, x0, x1, h, a) {
+  const pat = t.createPattern(GRAIN, 'repeat');
+  pat.setTransform(new DOMMatrix().translate(r() * 256, r() * 256).scale(u * (.6 + r() * .6), u * (.8 + r() * .6)));
+  t.save(); t.globalCompositeOperation = 'destination-out'; t.globalAlpha = Math.min(1, a); t.fillStyle = pat; t.fillRect(x0, -h, x1 - x0, h * 2); t.restore();
+}
+
+/* ---------- 構図:筆を置く場所と向き ---------- */
+function placer(P, W, H, r) {
+  const C = P.comp;
+  return () => {
+    let x, y, t;
+    if (C.mode === 'field') { x = (-.05 + r() * 1.1) * W; y = (-.05 + r() * 1.1) * H; t = y / H; }
+    else {
+      t = r();
+      const top = H * (.5 - C.height / 200), span = H * C.height / 100;
+      y = top + t * span;
+      const taper = .45 + .55 * Math.pow(Math.sin(Math.PI * t), .6);
+      x = W / 2 - Math.tan(C.angle * D2R) * (y - H / 2) + gauss(r) * (C.width / 100) * W * .5 * taper;
+    }
+    const th = (-90 - C.angle + gauss(r) * C.jitter * .5) * D2R;
+    return { x, y, th, t };
+  };
+}
+
+/* ---------- 形 ---------- */
+function poly(g, pts) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
+// 曲がった筆の中心線と幅
+function strokeShape(r, L, w, bend, taperIn = .35) {
+  const n = 26, cl = [], wv = [], wob = r() * 6, wf = 1 + r() * 3, ph = r() * 6, f2 = 2 + r() * 4;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    cl.push([t * L, bend * L * Math.sin(Math.PI * t) + Math.sin(t * wf * Math.PI + wob) * w * .05]);
+    wv.push(w * (taperIn + (1 - taperIn) * Math.pow(Math.sin(Math.PI * (.06 + .88 * t)), .45)) * (1 + .13 * Math.sin(t * f2 + ph)) * (.97 + r() * .06));
+  }
+  const left = cl.map((p, i) => [p[0], p[1] - wv[i] / 2]), right = cl.map((p, i) => [p[0], p[1] + wv[i] / 2]).reverse();
+  return { cl, wv, pts: left.concat(right) };
+}
+
+/* ---------- オシレーター ---------- */
+// U3 ナイフ・指:厚い絵具。影で盛り上がり、筋で混色、縁に光
+function knifeStroke(g, r, s, col, o) {
+  const { u, pal } = o, L = o.L, w = o.w, sh = strokeShape(r, L, w, (r() - .5) * .35, .3);
+  const dry = (o.dry || 0) / 100, flip = r() < .5;
+  withTmp(g, s, L * .55 + w, t => {
+    if (flip) t.scale(-1, 1);
+    t.translate(-L / 2, 0);
+    poly(t, sh.pts); t.fillStyle = col; t.fill();
+    t.save(); poly(t, sh.pts); t.clip();
+    const streaks = Math.round(o.marble / 100 * 10);
+    for (let k = 0; k < streaks; k++) {
+      const c = r() < .3 ? WHITE : pick(r, pal), v = (r() - .5) * .95, lw = w * (.03 + r() * .18);
+      t.strokeStyle = rgba(c, .55 + r() * .4); t.lineWidth = lw; t.lineCap = 'round';
+      const a0 = Math.floor(r() * 10);
+      t.beginPath(); for (let i = a0; i < sh.cl.length; i++) { const p = sh.cl[i], y = p[1] + v * sh.wv[i] + Math.sin(i * .7 + k) * lw * .3; i > a0 ? t.lineTo(p[0], y) : t.moveTo(p[0], y); } t.stroke();
+    }
+    const ridges = Math.round(o.ridge / 100 * 6);
+    for (let k = 0; k < ridges; k++) {
+      const light = k % 2 === 0, v = light ? -.15 - r() * .32 : .12 + r() * .32;
+      t.strokeStyle = light ? `rgba(255,255,255,${.3 + r() * .35})` : `rgba(0,0,0,${.1 + r() * .14})`;
+      t.lineWidth = (.6 + r() * 1.4) * u;
+      t.beginPath(); const a1 = Math.floor(r() * 8), b1 = 26 - Math.floor(r() * 8);
+      for (let i = a1; i <= b1; i++) { const p = sh.cl[i], y = p[1] + v * sh.wv[i]; i > a1 ? t.lineTo(p[0], y) : t.moveTo(p[0], y); } t.stroke();
+    }
+    t.restore();
+    // 乾いた尾:絵具が引きずられて布目が出る
+    if (dry > 0) {
+      const x0 = L * (.85 - dry * .6);
+      grainOut(t, r, u, x0, L + w, w * 2, dry * .9);
+      grainOut(t, r, u, (x0 + L) / 2, L + w, w * 2, dry);
+      const gr = t.createLinearGradient(L * (1 - dry * .35), 0, L * 1.02, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.9)');
+      t.globalCompositeOperation = 'destination-out'; t.fillStyle = gr; t.fillRect(0, -w * 2, L + w, w * 4);
+    }
+  }, { c: `rgba(0,0,0,${o.shadowA})`, b: 3.5 * u, x: 1.2 * u, y: 2.2 * u });
+}
+// U4 クレヨン紙片:切り紙の形をざらつきで塗り、端をかすれさせ、縁をかじる
+function crayonStroke(g, r, s, col, o) {
+  const { u } = o, L = o.L, w = o.w;
+  withTmp(g, s, L * .6 + w * 1.5, t => {
+    t.translate(-L * .5, 0);
+    const cutA = (r() - .5) * w * 1.4, cutB = (r() - .5) * w * 1.4, bend = (r() - .5) * .25, pts = [];
+    for (let i = 0; i <= 8; i++) pts.push([i / 8 * L + (i === 0 ? cutA : i === 8 ? cutB : 0) * .5, -w / 2 + bend * L * Math.sin(Math.PI * i / 8) + (r() - .5) * w * .06]);
+    for (let i = 8; i >= 0; i--) pts.push([i / 8 * L - (i === 0 ? cutA : i === 8 ? cutB : 0) * .5, w / 2 + bend * L * Math.sin(Math.PI * i / 8) + (r() - .5) * w * .06]);
+    poly(t, pts); t.fillStyle = col; t.fill();
+    if (r() < .45) { t.save(); poly(t, pts); t.clip(); t.fillStyle = rgba(shade(col, r() < .5 ? -.22 : .35), .55); t.fillRect(L * r() * .6, -w, L * (.15 + r() * .35), w * 2); t.restore(); }
+    t.globalCompositeOperation = 'destination-out';
+    if (r() * 100 < o.notch) { const n = 1 + Math.floor(r() * 3); for (let k = 0; k < n; k++) { const side = r() < .5 ? -1 : 1, rad = w * (.15 + r() * .3); t.beginPath(); t.arc(L * (.15 + r() * .7), side * (w / 2 + rad * .2), rad, 0, 7); t.fill(); } }
+    t.globalCompositeOperation = 'source-over';
+    // 全体に薄いざらつき、かすれる端にだけ強いざらつき
+    grainOut(t, r, u, -w, L + w, w * 1.5, o.grain / 100 * .75);
+    if (o.fade > 0) {
+      const end = r() < .55, f = o.fade / 100, fs = L * (1 - f * .7);
+      if (end) { grainOut(t, r, u, fs, L + w, w * 1.5, f); grainOut(t, r, u, (fs + L) / 2, L + w, w * 1.5, f); }
+      else { grainOut(t, r, u, -w, L - fs, w * 1.5, f); grainOut(t, r, u, -w, (L - fs) / 2, w * 1.5, f); }
+      const gr = end ? t.createLinearGradient(L * (1 - f * .25), 0, L * 1.05, 0) : t.createLinearGradient(L * f * .25, 0, -L * .05, 0);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
+      t.globalCompositeOperation = 'destination-out'; t.fillStyle = gr; t.fillRect(-w * 2, -w * 2, L + w * 4, w * 4);
+    }
+  }, { a: .85 + r() * .15, c: 'rgba(0,0,0,0)', b: 0, x: 0, y: 0, op: o.blend });
+}
+// U5 点・しずく
+function dabStroke(g, r, s, col, o) {
+  const { u } = o, sz = o.size * (.5 + r() * .9);
+  g.save(); g.translate(s.x, s.y); g.rotate(s.th + Math.PI);
+  const tail = sz * (1.6 + r() * 2.2);
+  g.beginPath(); g.moveTo(tail, 0); g.quadraticCurveTo(sz * .6, -sz * 1.05, 0, -sz); g.arc(0, 0, sz, -Math.PI / 2, Math.PI / 2, true); g.quadraticCurveTo(sz * .6, sz * 1.05, tail, 0); g.closePath();
+  g.save(); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 2.5 * u; g.shadowOffsetX = u; g.shadowOffsetY = 1.6 * u; g.fillStyle = col; g.fill(); g.restore();
+  g.save(); g.clip();
+  g.strokeStyle = `rgba(0,0,0,.12)`; g.lineWidth = sz * .25;
+  for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(-sz, (r() - .5) * sz * 1.5); g.lineTo(tail, (r() - .5) * sz * .6); g.stroke(); }
+  g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.ellipse(-sz * .25, -sz * .35, sz * .35, sz * .2, 0, 0, 7); g.fill();
+  g.restore(); g.restore();
+}
+// U6 垂れ:下へ流れる線と玉
+function dripStroke(g, r, s, col, o) {
+  const { u, H } = o, len = H * o.len / 100 * (.3 + r() * .7), lw = u * (2.5 + r() * 6);
+  g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineCap = 'round'; g.lineWidth = lw;
+  g.shadowColor = 'rgba(0,0,0,.2)'; g.shadowBlur = 1.5 * u; g.shadowOffsetY = u;
+  let x = s.x, y = s.y; const pts = [[x, y]];
+  for (let d = 0; d < len; d += 6 * u) { x += (r() - .5) * 1.6 * u; y += 6 * u; pts.push([x, y]); }
+  g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+  pts.forEach((p, i) => { if (r() * 100 < o.bead * .25 || i === pts.length - 1) { g.beginPath(); g.ellipse(p[0], p[1], lw * (.6 + r() * .5), lw * (.8 + r() * .6), 0, 0, 7); g.fill(); } });
+  g.beginPath(); g.ellipse(s.x, s.y, lw * 1.3, lw * 1.1, 0, 0, 7); g.fill();
+  g.restore();
+}
+// U7 引っかき:乾く前の絵具を細く掻いた明るい線の束
+function scratchStroke(g, r, s, o) {
+  const { u, H } = o, L = H * o.len / 100 * (.3 + r() * .8), n = o.bundle;
+  g.save(); g.translate(s.x, s.y); g.rotate(s.th + (r() - .5) * .3); g.lineCap = 'round';
+  const gap = u * (3 + r() * 7);
+  for (let k = 0; k < n; k++) {
+    g.strokeStyle = `rgba(246,240,228,${.35 + r() * .5})`; g.lineWidth = u * (.5 + r() * .9);
+    g.setLineDash(r() < .4 ? [u * (2 + r() * 6), u * (2 + r() * 5)] : []);
+    const off = (k - n / 2) * gap + (r() - .5) * gap * .6, l = L * (.6 + r() * .5), a = r() * L * .2;
+    g.beginPath(); g.moveTo(a, off); g.quadraticCurveTo(l * .5, off + (r() - .5) * gap * 2, l, off + (r() - .5) * gap); g.stroke();
+  }
+  g.restore();
+}
+
+/* ---------- 層を描く ---------- */
+function unit(W, H) { return Math.min(W, H) / 800; }
+function renderLayer(name, W, H) {
+  const P = S.P, c = mk(W, H), g = c.getContext('2d'), u = unit(W, H), pal = S.pal.length ? S.pal : ['#222222'];
+  const r = rng(S.lseed[name] || hash(S.seed, LAYERS.indexOf(name), 9));
+  const place = placer(P, W, H, r);
+  const O = { u, W, H, pal };
+  if (name === 'knife') {
+    const K = P.knife;
+    for (let i = 0; i < K.n; i++) knifeStroke(g, r, place(), pick(r, pal), { ...O, L: H * .36 * K.len / 100 * (.45 + r()), w: u * 120 * K.width / 100 * (.4 + r()), marble: K.marble, ridge: K.ridge, dry: K.dry, shadowA: .26 });
+  } else if (name === 'crayon') {
+    const K = P.crayon, blend = P.view.blend === 'multiply' ? 'multiply' : 'source-over';
+    for (let i = 0; i < K.n; i++) crayonStroke(g, r, place(), pick(r, pal), { ...O, L: H * .42 * K.len / 100 * (.5 + r()), w: u * 170 * K.width / 100 * (.35 + r() * .8), grain: K.grain, fade: K.fade, notch: K.notch, blend });
+  } else if (name === 'dab') {
+    const K = P.dab;
+    for (let i = 0; i < K.n; i++) dabStroke(g, r, place(), r() * 100 < K.white ? WHITE : pick(r, pal), { ...O, size: u * 26 * K.size / 100 });
+  } else if (name === 'drip') {
+    const K = P.drip;
+    for (let i = 0; i < K.n; i++) { const s = place(); s.y = Math.min(s.y, H * .7); dripStroke(g, r, s, pick(r, pal), { ...O, len: K.len, bead: K.bead }); }
+  } else if (name === 'scratch') {
+    const K = P.scratch;
+    for (let i = 0; i < K.n; i++) scratchStroke(g, r, place(), { ...O, len: K.len, bundle: K.bundle });
+  }
+  return c;
+}
+function renderGround(W, H) {
+  const P = S.P.ground, c = mk(W, H), g = c.getContext('2d'), u = unit(W, H), r = rng(hash(S.seed, 101)), pal = S.pal.length ? S.pal : ['#222222'];
+  const base = GROUND[P.color]; g.fillStyle = base; g.fillRect(0, 0, W, H);
+  // 下塗り:画面いっぱいの太い筆
+  if (P.under) {
+    const place = placer(merge(S.P, { comp: { mode: 'field' } }), W, H, r), n = Math.round(P.under * .8);
+    for (let i = 0; i < n; i++) knifeStroke(g, r, place(), pick(r, pal), { u, pal, L: H * (.35 + r() * .5), w: u * (70 + r() * 130), marble: 60, ridge: 10, dry: 70, shadowA: .08 });
+  }
+  // 白の盛り上げ:地色の絵具をナイフで置いた跡
+  if (P.impasto) {
+    const n = Math.round(P.impasto * .5), wc = P.color === 'black' ? '#2a282e' : shade(base, .25);
+    for (let i = 0; i < n; i++) {
+      const s = { x: r() * W, y: r() * H, th: (-90 + (r() - .5) * 140) * D2R };
+      knifeStroke(g, r, s, wc, { u, pal: [wc], L: u * (60 + r() * 220), w: u * (40 + r() * 90), marble: 0, ridge: 35, dry: 30, shadowA: .09 });
+    }
+  }
+  // 布目
+  if (P.weave) {
+    g.save(); g.globalAlpha = P.weave / 100 * .22; g.fillStyle = '#000';
+    const s = Math.max(2, Math.round(3 * u));
+    for (let y = 0; y < H; y += s) g.fillRect(0, y, W, Math.max(1, s * .35));
+    g.globalAlpha = P.weave / 100 * .14;
+    for (let x = 0; x < W; x += s) g.fillRect(x, 0, Math.max(1, s * .35), H);
+    g.restore();
+  }
+  return c;
+}
+function compose(W, H, layers, ground) {
+  const P = S.P, u = unit(W, H);
+  const paint = mk(W, H), pg = paint.getContext('2d');
+  LAYERS.forEach(n => pg.drawImage(layers[n], 0, 0));
+  if (P.cut.n) {
+    const r = rng(hash(S.seed, 202)), place = placer(P, W, H, r);
+    pg.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < P.cut.n; i++) { const s = place(); pg.beginPath(); pg.arc(s.x, s.y, u * 40 * P.cut.size / 100 * (.3 + r() * 1.1), 0, 7); pg.fill(); }
+    pg.globalCompositeOperation = 'source-over';
+  }
+  const art = mk(W, H), ag = art.getContext('2d');
+  ag.drawImage(ground, 0, 0); ag.drawImage(paint, 0, 0);
+  return P.view.frame === 'wall' ? wall(art, u) : art;
+}
+// 展示:吹き付けの壁、腰の帯、床。キャンバスを立てかけて撮った写真のように
+function wall(art, u) {
+  const W = art.width, H = art.height, OW = Math.round(W * 1.32), OH = Math.round(H * 1.24);
+  const c = mk(OW, OH), g = c.getContext('2d'), floorY = Math.round(OH * .9), bandY = Math.round(OH * .5);
+  g.fillStyle = '#8f9893'; g.fillRect(0, 0, OW, bandY);
+  g.fillStyle = g.createPattern(SPECK, 'repeat'); g.fillRect(0, 0, OW, bandY);
+  g.fillStyle = '#9b9c99'; g.fillRect(0, bandY, OW, floorY - bandY);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, bandY, OW, 2 * u);
+  g.fillStyle = '#c9bcae'; g.fillRect(0, floorY, OW, OH - floorY);
+  g.save(); g.globalAlpha = .35; g.fillStyle = g.createPattern(SPECK, 'repeat'); g.fillRect(0, floorY, OW, OH - floorY); g.restore();
+  const x = Math.round((OW - W) / 2), y = floorY - H - Math.round(4 * u);
+  g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 28 * u; g.shadowOffsetX = 16 * u; g.shadowOffsetY = 6 * u; g.fillStyle = '#ddd'; g.fillRect(x, y, W, H); g.restore();
+  g.drawImage(art, x, y);
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + W, y + 2 * u, 5 * u, H - 2 * u);
+  const vg = g.createRadialGradient(OW / 2, OH * .45, OH * .3, OW / 2, OH * .5, OH * .85);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.35)');
+  g.fillStyle = vg; g.fillRect(0, 0, OW, OH);
+  return c;
+}
+
+/* ---------- 実行 ---------- */
+function size(scale = 1) {
+  const [a, b] = S.P.view.aspect.split('x').map(Number), base = 1000 * scale;
+  return a >= b ? [base, Math.round(base * b / a)] : [Math.round(base * a / b), base];
+}
+function ensureSeeds(fresh) {
+  if (fresh) { S.seed = (Math.random() * 1e9) >>> 0; S.gen++; store.set('paintsynth.gen', S.gen); }
+  LAYERS.forEach((n, i) => { if (fresh ? !S.held[n] : !S.lseed[n]) S.lseed[n] = hash(S.seed, i, 9); });
+  store.set('paintsynth.seed', S.seed); store.set('paintsynth.lseed', S.lseed); $('#seed').value = S.seed;
+}
+function run(fresh, only) {
+  const t0 = performance.now();
+  ensureSeeds(fresh);
+  const [W, H] = size(), key = `${W}x${H}`;
+  if (S.cache.key !== key) S.cache = { key, layers: {} };
+  if (fresh) LAYERS.forEach(n => { if (!S.held[n]) delete S.cache.layers[n]; });
+  if (fresh || only === 'all') S.cache.ground = null;
+  if (only && only !== 'all') { if (only === 'ground') S.cache.ground = null; else delete S.cache.layers[only]; }
+  if (only === 'all') S.cache.layers = {};
+  LAYERS.forEach(n => { if (!S.cache.layers[n]) S.cache.layers[n] = renderLayer(n, W, H); });
+  if (!S.cache.ground) S.cache.ground = renderGround(W, H);
+  const art = compose(W, H, S.cache.layers, S.cache.ground);
+  const out = $('#out'); out.width = art.width; out.height = art.height; out.getContext('2d').drawImage(art, 0, 0);
+  if (fresh) newTitle();
+  $('#gen').textContent = String(S.gen).padStart(4, '0');
+  $('#ms').textContent = Math.round(performance.now() - t0);
+  renderFlow(); renderReadouts(); renderMeta();
+}
+function renderFull(scale) {
+  const [W, H] = size(scale), layers = {};
+  LAYERS.forEach(n => layers[n] = renderLayer(n, W, H));
+  return compose(W, H, layers, renderGround(W, H));
+}
+
+/* ---------- 表示 ---------- */
+function renderFlow() {
+  const P = S.P, on = (v, s) => `<span class="${v ? 'on' : 'off'}">${s}</span>`;
+  const sw = S.pal.map(c => `<i style="color:${c}">■</i>`).join('');
+  const L = (k, tag, n, extra) => on(n, `${tag} ×${String(n).padStart(3)} ${extra}`.padEnd(30)) + (S.held[k] ? ' [H]' : '    ');
+  const G = P.ground, C = P.comp;
+  $('#flow').innerHTML = [
+    `U0 PAL ${sw}${' '.repeat(Math.max(1, 12 - S.pal.length))}─▶ ${on(1, `U1 GND ${G.color} weave${G.weave} impasto${G.impasto} under${G.under}`)}`,
+    `                           ├─▶ ${L('knife', 'U3 KNF', P.knife.n, `len${P.knife.len} w${P.knife.width}`)} ─┐`,
+    `U2 COMP ${C.mode.padEnd(7)}           ├─▶ ${L('crayon', 'U4 CRY', P.crayon.n, `grain${P.crayon.grain} notch${P.crayon.notch}`)} ─┤`,
+    `  w${String(C.width).padEnd(3)} h${String(C.height).padEnd(3)} ${String(C.angle).padStart(3)}° ±${String(C.jitter).padEnd(3)} ├─▶ ${L('dab', 'U5 DAB', P.dab.n, `white${P.dab.white}%`)} ─┼─▶ ${on(P.cut.n, `U8 CUT ×${P.cut.n}`)} ─▶ ${on(1, `U9 ${P.view.aspect.replace('x', ':')} ${P.view.frame}`)} ─▶ OUT`,
+    `                           ├─▶ ${L('drip', 'U6 DRP', P.drip.n, `bead${P.drip.bead}%`)} ─┤`,
+    `  seed ${String(S.seed).padEnd(20)}└─▶ ${L('scratch', 'U7 SCR', P.scratch.n, `bundle${P.scratch.bundle}`)} ─┘`
+  ].join('\n');
+}
+function renderReadouts() {
+  const P = S.P, set = (k, t) => { const e = $(`[data-readout="${k}"]`); if (e) e.textContent = t; };
+  set('ground', `${P.ground.color} ${GROUND[P.ground.color]}`);
+  set('comp', P.comp.mode === 'field' ? 'field · 幅と高さは使わない' : `column ${P.comp.width}% × ${P.comp.height}%`);
+  LAYERS.forEach(n => set(n, `seed ${(S.lseed[n] || 0).toString(16).padStart(8, '0')}${S.held[n] ? ' · HOLD' : ''}`));
+  set('cut', P.cut.n ? `${P.cut.n} holes` : 'off');
+  $('#palInfo').textContent = `${S.pal.length} 色 · ${S.palFrom}`;
+  $$('[data-hold]').forEach(b => { const h = !!S.held[b.dataset.hold]; b.textContent = h ? '[H]' : '[ ]'; b.setAttribute('aria-pressed', h); b.closest('.u').classList.toggle('held', h); });
+}
+function renderMeta() { const o = $('#out'); $('#outMeta').textContent = `${o.width}×${o.height} · ${PATCHES[S.patch] ? PATCHES[S.patch].name : ''}`; }
+const T1 = ['炎', '水', '紙片', '雨', '器', '夜', '森', '縦', '指', '午前', '風', '灯', '息', '傷', '芽', '声'];
+const T2 = ['の柱', 'を立てる', 'の習作', 'のかけら', 'について', '第二番', 'の手ざわり', 'が落ちる', 'の跡', 'と白'];
+function newTitle() { const r = rng(hash(S.seed, 11)); S.title = pick(r, T1) + pick(r, T2); $('#outTitle').textContent = S.title; store.set('paintsynth.title', S.title); }
+
+/* ---------- パレット ---------- */
+function renderPal() {
+  const box = $('#swatches'); box.innerHTML = '';
+  S.pal.forEach((c, i) => {
+    const b = el('button', 'sw-c'); b.type = 'button'; b.style.background = c; b.title = `${c} を外す`; b.setAttribute('aria-label', `${c} を外す`);
+    b.onclick = () => { if (S.pal.length <= 1) { toast('1色は残してください。'); return; } S.pal.splice(i, 1); S.palFrom = '手で編集'; savePal(); renderPal(); run(false, 'all'); };
+    box.append(b);
+  });
+  const add = el('label', 'sw-add'); add.title = '色を足す'; add.textContent = '+';
+  const inp = el('input'); inp.type = 'color'; inp.value = '#e8480e'; inp.setAttribute('aria-label', '色を足す');
+  inp.onchange = () => { S.pal.push(inp.value); S.palFrom = '手で編集'; savePal(); renderPal(); run(false, 'all'); };
+  add.append(inp); box.append(add);
+}
+// 写真から色を取る:鮮やかな画素だけで k-means、白が多ければ白を足す
+function extractPalette(img) {
+  const s = Math.min(1, 160 / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * s)), h = Math.max(1, Math.round(img.height * s));
+  const c = mk(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data, pts = []; let bright = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const p = [d[i], d[i + 1], d[i + 2]], mx = Math.max(...p), mn = Math.min(...p), sat = mx ? (mx - mn) / mx : 0;
+    if (sat > .3 && mx > 50) pts.push(p); else if (mn > 200) bright++;
+  }
+  if (pts.length < 20) return null;
+  const k = Math.min(7, Math.max(3, Math.round(pts.length / 400)));
+  const sorted = pts.slice().sort((a, b) => luma(a) - luma(b));
+  let cs = []; for (let j = 0; j < k; j++) cs.push(sorted[Math.floor((j + .5) / k * sorted.length)].slice());
+  let lab = new Int32Array(pts.length);
+  for (let it = 0; it < 12; it++) {
+    const sum = cs.map(() => [0, 0, 0, 0]);
+    pts.forEach((p, n) => { let b = 0, bd = 1e9; cs.forEach((c, j) => { const dd = (c[0] - p[0]) ** 2 + (c[1] - p[1]) ** 2 + (c[2] - p[2]) ** 2; if (dd < bd) { bd = dd; b = j; } }); lab[n] = b; const s2 = sum[b]; s2[0] += p[0]; s2[1] += p[1]; s2[2] += p[2]; s2[3]++; });
+    cs = cs.map((c, j) => sum[j][3] ? [sum[j][0] / sum[j][3], sum[j][1] / sum[j][3], sum[j][2] / sum[j][3]] : c);
+  }
+  // 写真は暗く写るので、少し明るく・鮮やかにして絵具の色に近づける
+  const out = cs.map(c => { const m = Math.max(...c), k2 = Math.min(1.6, 235 / Math.max(1, m)); return rgb2hex(c.map(v => v * k2)); });
+  if (bright / (w * h) > .15) out.push(WHITE);
+  return [...new Set(out)];
+}
+async function usePhoto(file) {
+  if (!file || !/^image\//.test(file.type)) { toast('画像ファイルを選んでください。'); return; }
+  const url = URL.createObjectURL(file);
+  const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url; });
+  if (!img) { URL.revokeObjectURL(url); toast('画像を読めませんでした。'); return; }
+  const pal = extractPalette(img);
+  const prev = $('#dropPrev'); prev.innerHTML = ''; const im = el('img'); im.src = url; im.alt = ''; prev.append(im);
+  if (!pal) { toast('色が少なくてパレットを作れませんでした。'); return; }
+  S.pal = pal; S.palFrom = file.name || '写真'; savePal(); renderPal(); run(false, 'all');
+  toast(`${S.palFrom} から ${pal.length} 色を取りました。`);
+}
+
+/* ---------- 部品 ---------- */
+let liveT;
+function changed(path) {
+  saveP();
+  const mod = path.split('.')[0];
+  if (S.P.view.live !== 'on' && path !== 'view.live') { renderFlow(); return; }
+  clearTimeout(liveT);
+  liveT = setTimeout(() => {
+    if (LAYERS.includes(mod)) run(false, mod);
+    else if (mod === 'ground') run(false, 'ground');
+    else if (mod === 'cut' || path === 'view.frame' || path === 'view.live') run(false);
+    else if (path === 'view.blend') run(false, 'crayon');
+    else run(false, 'all');
+  }, 30);
+}
+function makeSlider(d) {
+  const path = d.dataset.path, id = 'p-' + path.replace('.', '-');
+  d.innerHTML = `<label for="${id}">${d.dataset.label} <small>${path}</small></label><output for="${id}"></output><input type="range" id="${id}" min="${d.dataset.min}" max="${d.dataset.max}" step="${d.dataset.step || 1}">`;
+  const inp = d.querySelector('input'), out = d.querySelector('output');
+  const sync = () => { inp.value = getP(S.P, path); out.textContent = inp.value; };
+  sync(); d.sync = sync;
+  inp.addEventListener('input', () => { setP(S.P, path, +inp.value); out.textContent = inp.value; changed(path); });
+  inp.addEventListener('dblclick', () => { setP(S.P, path, getP(DEFAULT, path)); sync(); changed(path); });
+}
+function makeSwitch(d) {
+  const path = d.dataset.path, name = 'p-' + path.replace('.', '-');
+  d.innerHTML = `<span>${d.dataset.label} <small>${path}</small></span>` + d.dataset.opts.split('|').map(o => { const i = o.indexOf(':'); return `<label><input type="radio" name="${name}" value="${o.slice(0, i)}">${o.slice(i + 1)}</label>`; }).join('');
+  const sync = () => d.querySelectorAll('input').forEach(i => i.checked = i.value === String(getP(S.P, path)));
+  sync(); d.sync = sync;
+  d.addEventListener('change', e => { setP(S.P, path, e.target.value); changed(path); });
+}
+$$('.sl[data-path]').forEach(makeSlider);
+$$('.sw[data-path]').forEach(makeSwitch);
+const syncAll = () => $$('[data-path]').forEach(d => d.sync && d.sync());
+
+const patchSel = $('#patch');
+PATCHES.forEach((p, i) => { const o = el('option'); o.value = i; o.textContent = String(i + 1).padStart(2, '0') + '  ' + p.name; patchSel.append(o); });
+patchSel.value = S.patch;
+patchSel.addEventListener('change', () => {
+  const p = PATCHES[+patchSel.value];
+  S.patch = +patchSel.value; store.set('paintsynth.patch', S.patch);
+  S.P = merge(DEFAULT, p.p); saveP(); syncAll();
+  S.pal = PALS[p.pal].slice(); S.palFrom = p.name; savePal(); renderPal();
+  S.held = {}; store.set('paintsynth.held', S.held);
+  run(true);
+});
+
+$$('[data-hold]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.hold; S.held[n] = !S.held[n]; store.set('paintsynth.held', S.held); renderReadouts(); renderFlow(); }));
+$('#go').addEventListener('click', () => run(true));
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(true); } });
+$('#seed').addEventListener('change', e => { const v = parseInt(e.target.value, 10); if (isNaN(v)) return; S.seed = v >>> 0; LAYERS.forEach((n, i) => { if (!S.held[n]) S.lseed[n] = hash(S.seed, i, 9); }); run(false, 'all'); });
+$('#outTitle').addEventListener('click', () => { S.seed = hash(S.seed, 5); newTitle(); });
+
+const drop = $('#drop');
+drop.addEventListener('click', () => $('#file').click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('drag'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('drag'); usePhoto(e.dataTransfer.files[0]); });
+$('#file').addEventListener('change', e => { usePhoto(e.target.files[0]); e.target.value = ''; });
+document.addEventListener('paste', e => { const f = [...((e.clipboardData || {}).files || [])].find(f => /^image\//.test(f.type)); if (f) usePhoto(f); });
+
+/* ---------- 保存 ---------- */
+let dlNS = null;
+if (window.claude && window.claude.use) window.claude.use('downloads').then(ns => { dlNS = ns; }).catch(() => {});
+async function saveFile(filename, blob) {
+  if (dlNS) { try { await dlNS.save({ filename, data: blob }); } catch (e) { toast('保存しませんでした。'); } return; }
+  const a = el('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const fname = ext => `paintsynth-${String(S.gen).padStart(4, '0')}-${S.title || ''}.${ext}`;
+$('#png').addEventListener('click', () => $('#out').toBlob(b => saveFile(fname('png'), b)));
+$('#png2').addEventListener('click', () => { toast('2倍の大きさで描いています…'); setTimeout(() => renderFull(2).toBlob(b => saveFile(fname('png'), b)), 30); });
+$('#copy').addEventListener('click', () => $('#out').toBlob(async b => {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast('画像をコピーしました。'); }
+  catch (e) { toast('このブラウザではコピーできません。PNG で保存してください。'); }
+}));
+
+function thumb() { const cv = $('#out'), s = 320 / Math.max(cv.width, cv.height), c = mk(Math.round(cv.width * s), Math.round(cv.height * s)); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .85); }
+$('#store').addEventListener('click', () => {
+  S.mem.unshift({ title: S.title, at: Date.now(), thumb: thumb(), P: S.P, pal: S.pal, seed: S.seed, lseed: { ...S.lseed }, patch: PATCHES[S.patch] && PATCHES[S.patch].name });
+  while (S.mem.length && !store.set('paintsynth.mem', S.mem)) S.mem.pop();
+  renderMem(); toast('とっておきました。設定と種も一緒です。');
+});
+function renderMem() {
+  const box = $('#mem'); box.innerHTML = ''; $('#memCount').textContent = S.mem.length;
+  if (!S.mem.length) { const p = el('p', 'desc'); p.textContent = 'まだありません。'; box.append(p); return; }
+  S.mem.forEach((m, i) => {
+    const f = el('figure'), img = el('img'); img.src = m.thumb; img.alt = m.title; img.title = '押すと呼び戻す';
+    img.onclick = () => { S.P = merge(DEFAULT, m.P); saveP(); syncAll(); S.pal = m.pal.slice(); S.palFrom = m.title; savePal(); renderPal(); S.seed = m.seed; S.lseed = { ...m.lseed }; S.title = m.title; $('#outTitle').textContent = m.title; run(false, 'all'); toast('設定・パレット・種を呼び戻しました。'); };
+    const cap = el('figcaption'); cap.textContent = m.title;
+    const foot = el('div', 'foot'), dt = el('span'); dt.textContent = new Date(m.at).toLocaleDateString('ja-JP');
+    const rm = el('button', 'linkbtn'); rm.type = 'button'; rm.textContent = 'del';
+    rm.onclick = () => { S.mem.splice(i, 1); store.set('paintsynth.mem', S.mem); renderMem(); };
+    foot.append(dt, rm); f.append(img, cap, foot); box.append(f);
+  });
+}
+
+/* ---------- 起動 ---------- */
+$('#seed').value = S.seed;
+S.title = store.get('paintsynth.title', '');
+renderPal(); renderMem();
+if (S.title) $('#outTitle').textContent = S.title; else newTitle();
+run(false);
+}
+</script>
+</body>
+</html>

@@ -138,6 +138,8 @@ footer a{color:inherit}
       <div data-engine="matter">
         <span>絵具の色 <small class="desc">押すと選ぶ · ＋ は好きな色</small></span>
         <div class="colors" id="colors"></div>
+        <span>2色目 <small class="desc">筋や重ねた層に混ざる</small></span>
+        <div class="colors" id="colors2"></div>
       </div>
       <div class="readout" id="engInfo"></div>
     </div></section>
@@ -217,25 +219,28 @@ footer a{color:inherit}
   <!-- MATTER -->
   <section class="u" data-engine="matter"><header><b>U1 FIELD</b><span>地と光</span></header><div class="body">
     <div class="sl" data-path="field.ground" data-label="地の暗さ" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="field.mix" data-label="2色目の混ざり" data-min="0" data-max="100"></div>
     <div class="sl" data-path="field.light" data-label="光の強さ" data-min="0" data-max="100"></div>
     <div class="sl" data-path="field.angle" data-label="光の向き °" data-min="-90" data-max="90"></div>
+    <div class="sl" data-path="field.gloss" data-label="つや" data-min="0" data-max="100"></div>
     <div class="sl" data-path="field.spot" data-label="照明のむら" data-min="0" data-max="100"></div>
     <div class="readout" data-readout="field"></div>
   </div></section>
-  <section class="u" data-engine="matter"><header><b>U2 MASS</b><span>塊の形</span></header><div class="body">
-    <div class="sw" data-path="mass.shape" data-label="形" data-opts="band:上の帯|arch:肩のある塊|valley:谷をはさむ二つ|patch:上の雲|full:全面|none:なし"></div>
-    <div class="sl" data-path="mass.cover" data-label="広がり %" data-min="5" data-max="95"></div>
+  <section class="u" data-engine="matter"><header><b>U2 MASS</b><span>絵具の乗り方</span></header><div class="body">
+    <div class="sw" data-path="mass.shape" data-label="乗り方" data-opts="drift:ただよう|fall:上から崩れる|rise:下から積もる|field:全面|scatter:散らばる"></div>
+    <div class="sl" data-path="mass.cover" data-label="量 %" data-min="5" data-max="95"></div>
+    <div class="sl" data-path="mass.scale" data-label="塊の大きさ" data-min="0" data-max="100"></div>
     <div class="sl" data-path="mass.edge" data-label="縁の崩れ" data-min="0" data-max="100"></div>
-    <div class="sl" data-path="mass.density" data-label="詰まり" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="mass.angle" data-label="重力の向き °" data-min="-60" data-max="60"></div>
     <div class="readout" data-readout="mass"></div>
   </div></section>
-  <section class="u" data-engine="matter"><header><b>U3 RELIEF</b><span>起伏</span></header><div class="body">
-    <div class="sl" data-path="relief.crumb" data-label="粒の大きさ" data-min="2" data-max="40"></div>
-    <div class="sl" data-path="relief.height" data-label="盛り上がり" data-min="0" data-max="100"></div>
-    <div class="sl" data-path="relief.comma" data-label="こぼれた粒" data-min="0" data-max="100"></div>
-    <div class="sl" data-path="relief.scatter" data-label="下まで散る粒" data-min="0" data-max="100"></div>
-    <div class="sl" data-path="relief.smear" data-label="なでつけ" data-min="0" data-max="100"></div>
-    <div class="readout" data-readout="relief"></div>
+  <section class="u" data-engine="matter"><header><b>U3 MATTER</b><span>材質</span></header><div class="body">
+    <div class="sw" data-path="matter.kind" data-label="材質" data-opts="crumb:粒立つ|knead:へらで練る|pour:流して固まる|crack:ひび割れる"></div>
+    <div class="sl" data-path="matter.size" data-label="きめの大きさ" data-min="2" data-max="40"></div>
+    <div class="sl" data-path="matter.height" data-label="厚み" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="matter.layers" data-label="重ね塗り" data-min="1" data-max="4"></div>
+    <div class="sl" data-path="matter.comma" data-label="こぼれた粒" data-min="0" data-max="100"></div>
+    <div class="readout" data-readout="matter"></div>
   </div></section>
   <section class="u" data-engine="matter"><header><b>U4 DRIP</b><span>垂れ</span></header><div class="body">
     <div class="sl" data-path="drip.n" data-label="垂れの数" data-min="0" data-max="200"></div>
@@ -243,7 +248,7 @@ footer a{color:inherit}
     <div class="sl" data-path="drip.width" data-label="太さ" data-min="1" data-max="20"></div>
     <div class="readout" data-readout="drip"></div>
   </div></section>
-  <section class="u" data-engine="matter"><header><b>U5 RAIN</b><span>筋</span></header><div class="body">
+  <section class="u" data-engine="matter"><header><b>U5 SCRATCH</b><span>掻き跡</span></header><div class="body">
     <div class="sl" data-path="rain.n" data-label="筋の量" data-min="0" data-max="100"></div>
     <div class="sl" data-path="rain.angle" data-label="角度 °" data-min="-45" data-max="45"></div>
     <div class="sl" data-path="rain.len" data-label="長さ" data-min="2" data-max="100"></div>
@@ -257,7 +262,7 @@ footer a{color:inherit}
     <div class="body"><div class="mem" id="mem"></div></div></section>
   <section class="u"><header><b>README</b><span>使い方</span></header><div class="body">
     <p class="desc">SLIP(紙片)は、構図の柱に沿って水彩の面 → クレヨンの紙片 → カプセル → 白い抜き の順に重ねます。</p>
-    <p class="desc">MATTER(物質)は、塊の形から高さの地図を作り、粒・こぼれた粒・垂れ・筋を足してから、光を当てて陰をつけます。色は1色で、地の暗さで塊と地の明暗差を決めます。</p>
+    <p class="desc">MATTER(物質)は、構図ではなく絵具そのものをモデルにします。乗り方と材質(粒立つ・へらで練る・流して固まる・ひび割れる)から高さを作って重ね塗りし、光とつやで陰と照りをつけます。窪みには顔料がたまって暗く鮮やかに、峰は薄く明るくなります。</p>
     <p class="desc">出力の絵は指やマウスでなぞると歪みます。「つかんで動かす」は指の下の部分をそのまま運びます。つまみを動かしても歪みは残り、RUN で消えます。</p>
     <p class="desc">つまみを動かしても種は変わりません。RUN で新しい種になります。設定とメモリーはこのブラウザにだけ保存されます。</p>
   </div></section>
@@ -313,7 +318,7 @@ const PALS = {
   dusk: { name: '夕方', c: ['#2b2350', '#6a3a7a', '#d0507a', '#f0a060', '#f8e0b0'] },
   ink: { name: '墨と朱', c: ['#1a1a1a', '#555555', '#c8321e', '#e8e4dc'] }
 };
-const MCOLORS = [['群青', '#4a7cc4'], ['コバルト', '#1f78c8'], ['灰', '#76797b'], ['灰紫', '#7d7f8d'], ['墨', '#34363a'], ['赤土', '#8a4a3a'], ['黄土', '#b08a4a'], ['白', '#d8d6d0']];
+const MCOLORS = [['群青', '#3a6cc0'], ['コバルト', '#1f78c8'], ['紺', '#1a2a6a'], ['空', '#5aa8e8'], ['灰', '#76797b'], ['灰紫', '#7d7f8d'], ['墨', '#34363a'], ['赤土', '#8a4a3a'], ['黄土', '#b08a4a'], ['緑青', '#3a7a6a'], ['白', '#d8d6d0'], ['朱', '#c8401e']];
 const DEFAULT = {
   engine: 'slip',
   comp: { width: 18, height: 62, angle: 25, jitter: 20, blend: 'multiply' },
@@ -321,9 +326,9 @@ const DEFAULT = {
   wash: { n: 0, len: 45, width: 60, mottle: 55, grad: 60, alpha: 70 },
   caps: { n: 0, len: 35, width: 30, white: 30, shine: 70 },
   cut: { pipes: 0, pw: 14, holes: 0, hs: 40 },
-  field: { color: '#4a7cc4', ground: 70, light: 80, angle: -30, spot: 50 },
-  mass: { shape: 'arch', cover: 62, edge: 50, density: 70 },
-  relief: { crumb: 9, height: 70, comma: 30, scatter: 10, smear: 0 },
+  field: { color: '#3a6cc0', color2: '#1a2a6a', mix: 25, ground: 70, light: 80, angle: -30, gloss: 45, spot: 45 },
+  mass: { shape: 'fall', cover: 55, scale: 55, edge: 50, angle: 0 },
+  matter: { kind: 'crumb', size: 9, height: 70, layers: 2, comma: 30 },
   drip: { n: 70, len: 70, width: 4 },
   rain: { n: 0, angle: 10, len: 30, tint: 30 },
   view: { aspect: '3x4', frame: 'none', live: 'on' },
@@ -333,16 +338,18 @@ const PATCHES = [
   { name: '紙片 — クレヨン', pal: 'crayon', p: { view: { aspect: '2x3' } } },
   { name: '紙片 — 水彩とカプセル', pal: 'wash', p: { comp: { width: 22, height: 66, angle: 22, jitter: 40, blend: 'multiply' }, crayon: { n: 0 }, wash: { n: 30, len: 42, width: 62, mottle: 55, grad: 70, alpha: 62 }, caps: { n: 9, len: 30, width: 28, white: 35, shine: 75 }, cut: { pipes: 2, pw: 12, holes: 4, hs: 30 }, view: { aspect: '4x5' } } },
   { name: '紙片 — 両方を重ねる', pal: 'wash', p: { comp: { width: 20, height: 70, angle: 12, jitter: 35 }, crayon: { n: 14, width: 30 }, wash: { n: 18 }, caps: { n: 5 }, cut: { pipes: 1, holes: 3 }, view: { aspect: '2x3' } } },
-  { name: '物質 — 肩のある塊と垂れ', p: { engine: 'matter', field: { color: '#4a7cc4', ground: 72, light: 80, angle: -25, spot: 45 }, mass: { shape: 'arch', cover: 64, edge: 45, density: 75 }, relief: { crumb: 9, height: 75, comma: 35, scatter: 8, smear: 0 }, drip: { n: 90, len: 80, width: 4 }, rain: { n: 0 }, view: { frame: 'wall' } } },
-  { name: '物質 — 一面の青と上の起伏', p: { engine: 'matter', field: { color: '#1f78c8', ground: 0, light: 60, angle: -10, spot: 40 }, mass: { shape: 'patch', cover: 40, edge: 85, density: 35 }, relief: { crumb: 16, height: 18, comma: 6, scatter: 2, smear: 80 }, drip: { n: 0 }, rain: { n: 0 }, view: { frame: 'wall' } } },
-  { name: '物質 — 灰の降下', p: { engine: 'matter', field: { color: '#76797b', ground: 18, light: 75, angle: -15, spot: 55 }, mass: { shape: 'band', cover: 26, edge: 60, density: 85 }, relief: { crumb: 8, height: 65, comma: 80, scatter: 45, smear: 30 }, drip: { n: 0 }, rain: { n: 45, angle: 3, len: 25, tint: 25 }, view: { frame: 'wall' } } },
-  { name: '物質 — 谷をはさむ灰', p: { engine: 'matter', field: { color: '#7d7f8d', ground: 25, light: 75, angle: -20, spot: 50 }, mass: { shape: 'valley', cover: 70, edge: 55, density: 80 }, relief: { crumb: 9, height: 70, comma: 45, scatter: 15, smear: 30 }, drip: { n: 25, len: 40, width: 2 }, rain: { n: 80, angle: 18, len: 35, tint: 45 }, view: { frame: 'wall' } } }
+  { name: '物質 — 群青の粒と垂れ', p: { engine: 'matter', field: { color: '#3a6cc0', color2: '#1a2a6a', mix: 25, ground: 72, gloss: 45 }, mass: { shape: 'fall', cover: 58, scale: 55, edge: 45 }, matter: { kind: 'crumb', size: 9, height: 75, layers: 2, comma: 30 }, drip: { n: 70, len: 75, width: 4 }, rain: { n: 0 }, view: { frame: 'wall' } } },
+  { name: '物質 — 青の流し', p: { engine: 'matter', field: { color: '#1f78c8', color2: '#5aa8e8', mix: 30, ground: 15, gloss: 85, light: 70 }, mass: { shape: 'drift', cover: 45, scale: 70, edge: 30 }, matter: { kind: 'pour', size: 14, height: 55, layers: 2, comma: 8 }, drip: { n: 12, len: 40, width: 5 }, rain: { n: 0 }, view: { frame: 'wall' } } },
+  { name: '物質 — 灰の練り', p: { engine: 'matter', field: { color: '#76797b', color2: '#5a5040', mix: 20, ground: 20, gloss: 30, light: 80 }, mass: { shape: 'fall', cover: 42, scale: 50, edge: 60, angle: 8 }, matter: { kind: 'knead', size: 10, height: 70, layers: 3, comma: 45 }, drip: { n: 0 }, rain: { n: 40, angle: 4, len: 25, tint: 25 }, view: { frame: 'wall' } } },
+  { name: '物質 — 灰紫のひび', p: { engine: 'matter', field: { color: '#7d7f8d', color2: '#9a8aa0', mix: 35, ground: 25, gloss: 25 }, mass: { shape: 'field', cover: 62, scale: 60, edge: 55 }, matter: { kind: 'crack', size: 12, height: 65, layers: 1, comma: 15 }, drip: { n: 0 }, rain: { n: 60, angle: 16, len: 35, tint: 40 }, view: { frame: 'wall' } } },
+  { name: '物質 — 墨と群青の重ね', p: { engine: 'matter', field: { color: '#34363a', color2: '#2a5ab0', mix: 45, ground: 50, gloss: 60 }, mass: { shape: 'drift', cover: 60, scale: 40, edge: 50 }, matter: { kind: 'crumb', size: 7, height: 70, layers: 4, comma: 20 }, drip: { n: 20, len: 50, width: 3 }, rain: { n: 0 }, view: { frame: 'wall' } } },
+  { name: '物質 — 赤土の練り', p: { engine: 'matter', field: { color: '#8a4a3a', color2: '#c09050', mix: 30, ground: 45, gloss: 40 }, mass: { shape: 'rise', cover: 50, scale: 60, edge: 50, angle: -12 }, matter: { kind: 'knead', size: 13, height: 75, layers: 2, comma: 20 }, drip: { n: 0 }, rain: { n: 20, angle: -10, len: 20, tint: 20 }, view: { frame: 'wall' } } }
 ];
 const merge = (a, b) => { const o = JSON.parse(JSON.stringify(a)); for (const k in b || {}) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) o[k] = merge(o[k] || {}, b[k]); else o[k] = b[k]; } return o; };
 const getP = (P, path) => path.split('.').reduce((o, k) => o[k], P);
 const setP = (P, path, v) => { const ks = path.split('.'); const last = ks.pop(); ks.reduce((o, k) => o[k], P)[last] = v; };
 const S = {
-  P: merge(DEFAULT, store.get('paintsynth2.params', {})),
+  P: merge(DEFAULT, store.get('paintsynth3.params', {})),
   pal: store.get('paintsynth2.pal', PALS.crayon.c.slice()),
   patch: store.get('paintsynth2.patch', 0),
   seed: store.get('paintsynth2.seed', 1757),
@@ -350,7 +357,7 @@ const S = {
   hcache: null,
   mem: store.get('paintsynth2.mem', [])
 };
-const saveP = () => store.set('paintsynth2.params', S.P);
+const saveP = () => store.set('paintsynth3.params', S.P);
 const savePal = () => store.set('paintsynth2.pal', S.pal);
 
 /* =====================================================================
@@ -478,31 +485,22 @@ function renderSlip(W, H) {
 }
 
 /* =====================================================================
-   MATTER:物質(厚塗りの起伏)
+   MATTER:物質
+   構図をなぞるのではなく、絵具そのものをモデルにする。
+   1) 塊の場(どこに絵具が乗るか)を雑音と重力の向きから作る
+   2) 材質(粒立つ・へらで練る・流して固まる・ひび)ごとに高さを作り、何層か重ねる
+   3) こぼれた粒・垂れ・掻き跡を足す
+   4) 法線で拡散光、つやで鏡面の光、窪みには顔料がたまって暗く鮮やかに、峰は薄く明るく
    ===================================================================== */
-// 塊の形:内側ほど正の値になる距離のようなもの
-function massD(shape, xn, yn, cov) {
-  if (shape === 'band') return cov - yn;
-  if (shape === 'arch') {
-    const top = .03 + .3 * Math.pow(Math.abs(xn - .5) * 2, 4), side = Math.min(xn - .06, .94 - xn), bottom = cov * (.92 + .08 * Math.sin(xn * 9));
-    return Math.min(yn - top, bottom - yn, side * 1.4);
-  }
-  if (shape === 'valley') {
-    const s = ((xn - .38) - yn * .34) / 1.06, vw = .05 + .09 * yn, left = s < 0;
-    return Math.min(Math.abs(s) - vw, (cov * (left ? 1 : .8)) - yn);
-  }
-  if (shape === 'patch') { const dx = (xn - .48) / .32, dy = (yn - cov * .45) / (cov * .55); return (1 - Math.sqrt(dx * dx + dy * dy)) * .25; }
-  if (shape === 'full') return .15;
-  return -1;
-}
 function boxBlur(src, W, H, rad) {
   const tmp = new Float32Array(W * H), out = new Float32Array(W * H), d = rad * 2 + 1;
   for (let y = 0; y < H; y++) { let s = 0; const o = y * W; for (let x = -rad; x <= rad; x++) s += src[o + Math.min(W - 1, Math.max(0, x))]; for (let x = 0; x < W; x++) { tmp[o + x] = s / d; s += src[o + Math.min(W - 1, x + rad + 1)] - src[o + Math.max(0, x - rad)]; } }
   for (let x = 0; x < W; x++) { let s = 0; for (let y = -rad; y <= rad; y++) s += tmp[Math.min(H - 1, Math.max(0, y)) * W + x]; for (let y = 0; y < H; y++) { out[y * W + x] = s / d; s += tmp[Math.min(H - 1, y + rad + 1) * W + x] - tmp[Math.max(0, y - rad) * W + x]; } }
   return out;
 }
-// こぼれた粒:頭が丸く、尾が筋の向きに伸びる
-function stamp(h, mkm, W, H, cx, cy, rad, ang, amp, tail, rough) {
+const blur2 = (a, W, H, r) => boxBlur(boxBlur(a, W, H, r), W, H, r);
+// こぼれた粒:頭が丸く、尾が重力の向きに伸びる
+function stamp(h, cov, W, H, cx, cy, rad, ang, amp, tail, rough) {
   const R = Math.ceil(rad * (1 + tail) + 2), ca = Math.cos(ang), sa = Math.sin(ang);
   const x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(W - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(H - 1, Math.ceil(cy + R));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -510,84 +508,174 @@ function stamp(h, mkm, W, H, cx, cy, rad, ang, amp, tail, rough) {
     let d;
     if (a < 0) d = Math.sqrt(a * a + b * b) / rad;
     else { const wt = rad * (1 - a / (rad * tail + 1e-6)); d = wt > 0 ? Math.max(Math.abs(b) / wt, a / (rad * tail + 1e-6) * .9) : 2; }
-    if (d < 1) { const v = amp * (1 - d * d) * (.6 + .8 * rough(x / rad * 1.7, y / rad * 1.7)), i = y * W + x; if (v > h[i]) h[i] = v; if (mkm[i] < .9) mkm[i] = Math.max(mkm[i], .9 * (1 - d)); }
+    if (d < 1) { const v = amp * Math.sqrt(1 - d * d) * (.6 + .8 * rough(x / rad * 1.7, y / rad * 1.7)), i = y * W + x; if (v > h[i]) h[i] = v; if (cov[i] < .95) cov[i] = Math.max(cov[i], Math.min(.95, 1.6 * (1 - d))); }
   }
 }
-function matterHeight(W, H) {
-  const P = S.P, M = P.mass, R = P.relief, u = Math.min(W, H) / 1000, seed = hash(S.seed, 77);
-  const r = rng(seed), n1 = noiseOf(hash(seed, 1)), n2 = noiseOf(hash(seed, 2)), n3 = noiseOf(hash(seed, 3));
-  const h = new Float32Array(W * H), mkm = new Float32Array(W * H), cm = new Float32Array(W * H), mask = new Float32Array(W * H);
-  const cov = M.cover / 100, edge = M.edge / 100, c = Math.max(2, R.crumb * u * 1.3), dens = M.density / 100, sm = R.smear / 100;
-  const rs = 1 / (70 * u), cs = 1 / c, cs2 = 1 / (c * .42);
+// 塊の場:正なら絵具が乗る
+function massField(W, H, seed) {
+  const P = S.P, M = P.mass, u = Math.min(W, H) / 1000, n = noiseOf(hash(seed, 31)), ne = noiseOf(hash(seed, 32));
+  const cov = M.cover / 100, edge = M.edge / 100, ls = 1 / ((40 + M.scale * 6) * u), rs = 1 / (60 * u);
+  const a = M.angle * D2R, sa = Math.sin(a), ca = Math.cos(a), out = new Float32Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, xn = x / W, yn = y / H;
-    const rag = (n3(x * rs, y * rs) - .5) * (.04 + edge * .4) + (n3.v(x * rs * 4, y * rs * 4) - .5) * edge * .08;
-    const d = massD(M.shape, xn, yn, cov) + rag, m = smooth(-.02 - edge * .06, .03, d);
-    mask[i] = m;
-    // なでつけ:粒の雑音を横に引き伸ばし、ひだのようにする
-    const sx = 1 - sm * .75;
-    const T = clamp01(((n1(x * cs * sx, y * cs) * .62 + n2(x * cs2 * sx, y * cs2) * .38) - .28) / .46);
-    const thr = 1 - m * (.55 + dens * .55);
-    const hv = m > .002 ? smooth(thr, thr + .16, T) * (.3 + T * .9) + m * n1(x * rs * .5, y * rs * .5) * .3 : 0;
-    h[i] = hv;
-    mkm[i] = Math.max(m * (.35 + dens * .5), Math.min(1, hv * 1.4));
+    const xn = x / W - .5, yn = y / H - .5, v = xn * sa + yn * ca + .5; // 重力の向きに沿った位置(0 = 上流)
+    const low = n(x * ls, y * ls), rag = (ne(x * rs, y * rs) - .5) * (.03 + edge * .3) + (ne.v(x * rs * 4, y * rs * 4) - .5) * edge * .1;
+    let d;
+    switch (M.shape) {
+      case 'fall': d = (cov - v) * .9 + (low - .5) * (.2 + edge * .6); break;
+      case 'rise': d = (v - (1 - cov)) * .9 + (low - .5) * (.2 + edge * .6); break;
+      case 'field': d = (low - (.62 - cov * .55)) * .8 + .05; break;
+      case 'scatter': d = n(x * ls * 3.2 + 50, y * ls * 3.2) - (.74 - cov * .32); break;
+      default: d = low - (.72 - cov * .44);
+    }
+    out[y * W + x] = smooth(-.02 - edge * .05, .03, d + rag);
   }
-  // こぼれた粒と、下まで散る粒
-  const rainA = (90 + P.rain.angle) * D2R, tries = Math.round((R.comma + R.scatter) * 220 * (W * H) / 1e6);
+  return out;
+}
+// 材質ごとの起伏(0..1 くらい)。m はその層の乗る場所
+function matKind(kind, W, H, seed, m, c) {
+  const n1 = noiseOf(hash(seed, 1)), n2 = noiseOf(hash(seed, 2)), out = new Float32Array(W * H), r = rng(hash(seed, 3));
+  const cs = 1 / c, cs2 = 1 / (c * .42);
+  if (kind === 'knead') {
+    // へら:平らな面を押し出し、出口に絵具が溜まって縁が立つ
+    const cv = mk(W, H), g = cv.getContext('2d'), wn = noiseOf(hash(seed, 4)), as = 1 / (c * 30);
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+    const N = Math.round(W * H / (c * c * 16));
+    for (let k = 0, tries = 0; k < N && tries < N * 8; tries++) {
+      const x = r() * W, y = r() * H, mv = m[(y | 0) * W + (x | 0)]; if (r() > mv) continue; k++;
+      const L = c * (3 + r() * 7), w = c * (2 + r() * 3.5), th = (wn(x * as, y * as) - .5) * 7 + (r() - .5) * .8, a = .2 + r() * .22;
+      g.save(); g.translate(x, y); g.rotate(th);
+      // へらの跡:入りは薄く、出口に絵具が溜まる。輪郭は丸く、出口の縁はぎざぎざ
+      const gr = g.createLinearGradient(-L / 2, 0, L / 2, 0);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.25, `rgba(255,255,255,${a * .5})`); gr.addColorStop(.8, `rgba(255,255,255,${a})`); gr.addColorStop(.92, `rgba(255,255,255,${Math.min(1, a * 2.2)})`); gr.addColorStop(1, `rgba(255,255,255,${a * .4})`);
+      g.fillStyle = gr; g.beginPath(); g.moveTo(-L / 2, 0);
+      g.quadraticCurveTo(-L / 2, -w / 2, -L / 4, -w / 2); g.lineTo(L / 2 - w * .2, -w / 2 * (1 + r() * .25));
+      const teeth = 4 + (r() * 4 | 0); for (let t = 0; t <= teeth; t++) g.lineTo(L / 2 + (r() - .3) * w * .25, -w / 2 + w * t / teeth);
+      g.lineTo(-L / 4, w / 2); g.quadraticCurveTo(-L / 2, w / 2, -L / 2, 0); g.fill();
+      g.restore();
+    }
+    g.filter = `blur(${Math.max(1, c * .22).toFixed(1)}px)`; g.globalCompositeOperation = 'copy'; g.drawImage(cv, 0, 0); g.filter = 'none';
+    const px = g.getImageData(0, 0, W, H).data;
+    for (let i = 0; i < W * H; i++) { const x = i % W, y = (i / W) | 0; out[i] = Math.min(1.3, px[i * 4] / 255 * 1.3) * (.3 + .7 * m[i]) + (n2(x * cs2, y * cs2) - .5) * .16 * m[i] + m[i] * .08; }
+    return out;
+  }
+  if (kind === 'pour') {
+    // 流して固まる:縁の丸い厚い膜。乾くときの細かいしわ
+    const sm = blur2(m, W, H, Math.max(2, Math.round(c * 1.2)));
+    for (let i = 0; i < W * H; i++) { const x = i % W, y = (i / W) | 0, d = Math.sqrt(Math.max(0, sm[i]));
+      const wr = Math.sin(n1(x * cs * .35, y * cs * .35) * 70) * .5 + .5;
+      out[i] = d * (.7 + .3 * n2(x * cs * .2, y * cs * .2)) + wr * wr * .07 * d; }
+    return out;
+  }
+  if (kind === 'crack') {
+    // ひび:厚い層が乾いて割れる(セルの境目が溝になる)
+    const cell = c * 3.2, jit = (i, j, k) => (hash(seed, i & 4095, j & 4095, k) & 65535) / 65536;
+    const sm = blur2(m, W, H, Math.max(2, Math.round(c * .6)));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const wx = x + (n1(x * cs * .25, y * cs * .25) - .5) * cell * 1.6, wy = y + (n1(x * cs * .25 + 40, y * cs * .25 + 9) - .5) * cell * 1.6;
+      const ci = Math.floor(wx / cell), cj = Math.floor(wy / cell); let f1 = 1e9, f2 = 1e9;
+      for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
+        const fx = (i + jit(i, j, 1)) * cell, fy = (j + jit(i, j, 2)) * cell, dd = (fx - wx) * (fx - wx) + (fy - wy) * (fy - wy);
+        if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd;
+      }
+      const e = (Math.sqrt(f2) - Math.sqrt(f1)) / cell, k = y * W + x, cw = .015 + .09 * n2(x * cs * .3, y * cs * .3) * n2(x * cs * .3, y * cs * .3) * 2, crack = (1 - smooth(cw * .4, cw, e)) * smooth(.3, .6, sm[k]);
+      const T = clamp01(((n1(x * cs, y * cs) * .6 + n2(x * cs2, y * cs2) * .4) - .3) / .45);
+      out[k] = Math.sqrt(sm[k]) * (.6 + .3 * T) * (1 - crack * .8) + smooth(.1, .45, e) * .1 * m[k];
+    }
+    return out;
+  }
+  // crumb:粒立つ(崩れたかけらが詰まる)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, mm = m[i]; if (mm < .002) continue;
+    const big = n2(x * cs * .3 + 70, y * cs * .3), T = clamp01(((n1(x * cs, y * cs) * .5 + n2(x * cs2, y * cs2) * .25 + big * .35) - .3) / .5), thr = 1 - mm * 1.05;
+    out[i] = smooth(thr, thr + .2, T) * (.3 + T * .8) + mm * (.08 + big * .25);
+  }
+  return out;
+}
+function matterHeight(W, H) {
+  const P = S.P, K = P.matter, u = Math.min(W, H) / 1000, seed = hash(S.seed, 77), r = rng(seed);
+  const N = W * H, h = new Float32Array(N), cov = new Float32Array(N), top = new Uint8Array(N), cm = new Float32Array(N);
+  const c = Math.max(2, K.size * u * 1.3), m = massField(W, H, seed), L = K.layers;
+  for (let l = 0; l < L; l++) {
+    // 上の層ほど、下の層の上にまだらに乗る(乾いた上に重ねる)
+    let ml = m;
+    if (l > 0) { const nl = noiseOf(hash(seed, 100 + l)), s = 1 / ((60 + P.mass.scale * 3) * u); ml = new Float32Array(N); for (let i = 0; i < N; i++) { if (m[i] < .01) continue; const x = i % W, y = (i / W) | 0; ml[i] = m[i] * smooth(.5 - .08 * l, .62 - .08 * l, nl(x * s, y * s)); } }
+    const mat = matKind(K.kind, W, H, hash(seed, 200 + l), ml, c * (1 - l * .12)), amp = l ? .55 : 1;
+    for (let i = 0; i < N; i++) { const v = mat[i] * amp; if (v > .04 && ml[i] > .3) top[i] = l; h[i] += v; cov[i] = Math.max(cov[i], Math.min(1, ml[i] * .6 + v * 1.4)); }
+  }
+  // こぼれた粒:塊の縁と、重力の下流へ
+  const n2 = noiseOf(hash(seed, 5)), ga = (90 - P.mass.angle) * D2R, gx = Math.cos(ga), gy = Math.sin(ga);
+  const tries = Math.round(K.comma * 260 * N / 1e6);
   for (let k = 0; k < tries; k++) {
-    const x = r() * W, y = r() * H, m = mask[Math.floor(y) * W + Math.floor(x)], yn = y / H;
-    const pc = R.comma / 100 * m * (1 - m) * 3, ps = R.scatter / 100 * (m < .1 ? .26 * Math.pow(1 - yn, 1.6) + .02 : 0);
-    if (r() < pc + ps) stamp(h, mkm, W, H, x, y, c * (.22 + r() * .5) * (r() < .1 ? 1.8 : 1), rainA + (r() - .5) * 1.4, .25 + r() * .4, .4 + r() * r() * 2.4, n2.v);
+    const x = r() * W, y = r() * H, mm = m[(y | 0) * W + (x | 0)], v = (x / W - .5) * Math.sin(P.mass.angle * D2R) + (y / H - .5) * Math.cos(P.mass.angle * D2R) + .5;
+    const p = mm * (1 - mm) * 3 + (mm < .1 ? .1 * Math.pow(1 - v, 1.5) + .01 : 0);
+    if (r() < p) { stamp(h, cov, W, H, x, y, c * (.22 + r() * .5) * (r() < .1 ? 1.8 : 1), ga + (r() - .5) * 1.4, .25 + r() * .4, .4 + r() * r() * 2.4, n2.v); top[(y | 0) * W + (x | 0)] = 0; }
   }
-  // 垂れ:塊の下端から、下へ流れる細い線
+  // 垂れ:塊の下端から重力の向きへ
   const D = P.drip;
   for (let k = 0; k < D.n; k++) {
-    let x = r() * W, y0 = 0; const col = Math.floor(x);
-    for (let y = Math.floor(H * .02); y < H; y += 3) { if (mask[y * W + col] > .4) y0 = y; }
+    let x = r() * W, y0 = 0; const col = Math.min(W - 1, Math.floor(x));
+    for (let y = Math.floor(H * .02); y < H; y += 3) { if (m[y * W + col] > .4) y0 = y; }
     if (!y0 && r() < .7) continue;
-    y0 = Math.max(y0 - c * 2, H * .05);
-    const len = H * D.len / 100 * (.15 + r() * .85), w = Math.max(.8, D.width * u * (.5 + r())), amp = .12 + r() * .1;
+    y0 = Math.max(y0 - c * 2, H * .03);
+    const len = H * D.len / 100 * (.15 + r() * .85), w = Math.max(.8, D.width * u * (.5 + r())), amp = .14 + r() * .1, slope = gx / Math.max(.2, gy);
     for (let y = Math.floor(y0); y < Math.min(H, y0 + len); y++) {
-      x += (r() - .5) * .35 * u; const fade = 1 - (y - y0) / len * .6;
+      x += slope + (r() - .5) * .35 * u; const fade = 1 - (y - y0) / len * .6;
       for (let dx = -Math.ceil(w); dx <= Math.ceil(w); dx++) {
         const xx = Math.round(x + dx); if (xx < 0 || xx >= W) continue; const q = 1 - Math.abs(dx) / (w + .5); if (q <= 0) continue;
-        const i = y * W + xx; h[i] = Math.max(h[i], amp * q * fade); mkm[i] = Math.max(mkm[i], .85 * q * fade); cm[i] += .25 * q;
+        const i = y * W + xx, v = amp * Math.sqrt(q) * fade; if (v > h[i]) h[i] = v; cov[i] = Math.max(cov[i], .9 * q * fade);
       }
     }
   }
-  // 筋:画面の下のほうに、斜めの短い筋(わずかに色が違う)
-  const Rn = P.rain, nr = Math.round(Rn.n * 90 * (W * H) / 1e6), ra = (90 + Rn.angle) * D2R, rdx = Math.cos(ra), rdy = Math.sin(ra);
+  // 掻き跡:細い筋。わずかに色が違い、少し窪む
+  const Rn = P.rain, nr = Math.round(Rn.n * 90 * N / 1e6), ra = (90 + Rn.angle) * D2R, rdx = Math.cos(ra), rdy = Math.sin(ra);
   for (let k = 0; k < nr; k++) {
-    const x0 = r() * W, y0 = r() * H; if (mask[Math.floor(y0) * W + Math.floor(x0)] > .6 && r() < .8) continue;
+    const x0 = r() * W, y0 = r() * H;
     const len = u * (6 + r() * Rn.len * 1.6), tint = (r() < .5 ? 1 : -1) * Rn.tint / 100 * (.4 + r() * .6), wv = r() < .3 ? 2 : 1;
     for (let t = 0; t < len; t++) {
       const x = Math.round(x0 + rdx * t), y = Math.round(y0 + rdy * t); if (x < 0 || y < 0 || x >= W - 1 || y >= H) break;
-      for (let q = 0; q < wv; q++) { const i = y * W + x + q; cm[i] += tint; h[i] += .025; }
+      for (let q = 0; q < wv; q++) { const i = y * W + x + q; cm[i] += tint; h[i] -= .02; }
     }
   }
-  // 地の細かい肌理
+  // 地の布目
   const fs = 1 / (2.2 * u);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; h[i] += (n2.v(x * fs, y * fs) - .5) * .025; }
-  return { h, mkm, cm, blur: boxBlur(h, W, H, Math.max(2, Math.round(c * .6))), W, H };
+  for (let i = 0; i < N; i++) { const x = i % W, y = (i / W) | 0; h[i] += (n2.v(x * fs, y * fs) - .5) * .02; }
+  const bs = Math.max(2, Math.round(c * .6));
+  return { h, cov, top, cm, bS: boxBlur(h, W, H, bs), bL: blur2(h, W, H, Math.max(4, Math.round(c * 2.2))), W, H, seed };
 }
 function matterShade(hm, W, H) {
-  const P = S.P, F = P.field, c = mk(W, H), g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
-  const mass = hex2rgb(F.color), dark = [12, 16, 24], gk = F.ground / 100 * .82;
-  const field = mass.map((v, k) => v + (dark[k] - v) * gk);
-  const a = F.angle * D2R, L0 = [Math.sin(a) * .62, -Math.cos(a) * .62, .7], ln = Math.hypot(...L0), L = L0.map(v => v / ln);
-  const k = P.relief.height / 100 * 7 * Math.min(W, H) / 1000, lt = F.light / 100, sp = F.spot / 100;
-  const { h, mkm, cm, blur } = hm;
+  const P = S.P, F = P.field, K = P.matter, c = mk(W, H), g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
+  const A = hex2rgb(F.color).map(v => v / 255), B = hex2rgb(F.color2).map(v => v / 255), u = Math.min(W, H) / 1000;
+  // 地:同じ色相のまま暗く沈める
+  const gk = F.ground / 100, G = A.map(v => v * (1 - gk * .85) + .02 * gk);
+  const a = F.angle * D2R, L0 = [Math.sin(a) * .6, -Math.cos(a) * .6, .75], ln = Math.hypot(...L0), L = L0.map(v => v / ln);
+  const Hh = [L[0], L[1], L[2] + 1], hl = Math.hypot(...Hh); Hh[0] /= hl; Hh[1] /= hl; Hh[2] /= hl;
+  const k = K.height / 100 * 7 * u, lt = F.light / 100, sp = F.spot / 100;
+  const gloss = F.gloss / 100, shin = 6 + gloss * gloss * 110, mix = F.mix / 100;
+  const nm = noiseOf(hash(hm.seed, 9)), ms = 1 / (90 * u), base = .3 + .85 * L[2];
+  const { h, cov, top, cm, bS, bL } = hm;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, xl = x > 0 ? i - 1 : i, xr = x < W - 1 ? i + 1 : i, yu = y > 0 ? i - W : i, yd = y < H - 1 ? i + W : i;
     let nx = -(h[xr] - h[xl]) * k * 4, ny = -(h[yd] - h[yu]) * k * 4, nz = 1; const nn = Math.hypot(nx, ny, nz); nx /= nn; ny /= nn; nz /= nn;
     const diff = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-    let s = .32 + .9 * diff + Math.max(0, diff - .92) * 2.5;
-    s *= 1 + Math.max(-.35, (h[i] - blur[i]) * 1.4 * Math.min(1.5, k));
-    s = Math.max(.25, 1 + (s - (.32 + .9 * L[2])) * lt);
-    const t = clamp01(mkm[i]), tint = 1 + cm[i] * .14;
-    const dx = x / W - .5, dy = y / H - .28, spot = 1 + sp * (.14 - .7 * (dx * dx * .8 + dy * dy));
+    let s = .3 + .85 * diff;
+    s = Math.max(.2, 1 + (s - base) * lt);
+    const t = clamp01(cov[i]);
+    // 顔料:2色が筋状に混ざる。層ごとに少し明るさが違う
+    const q = nm(x * ms * .6, y * ms * 1.6), w2 = mix > 0 ? clamp01((q - (1 - mix) * .75 - .2) * 3.5) * mix + (top[i] % 2) * mix * .35 : 0, lay = 1 + (top[i] - (K.layers - 1) / 2) * .07;
+    // 窪み(顔料がたまる)と峰(薄くのびる)
+    const ao = clamp01((bL[i] - h[i]) * 2.2 * Math.min(1.6, k)), pk = clamp01((h[i] - bS[i]) * 5 * Math.min(1.6, k));
+    const spec = t * Math.pow(Math.max(0, nx * Hh[0] + ny * Hh[1] + nz * Hh[2]), shin) * gloss * (1.1 + gloss) * lt;
+    const dx = x / W - .5, dy = y / H - .3, spot = 1 + sp * (.14 - .7 * (dx * dx * .8 + dy * dy)), tint = 1 + cm[i] * .14;
     const o = i * 4;
-    for (let q = 0; q < 3; q++) d[o + q] = (field[q] + (mass[q] - field[q]) * t) * s * tint * spot;
+    let rgb = [0, 0, 0];
+    for (let j = 0; j < 3; j++) { const pc = (A[j] + (B[j] - A[j]) * w2) * lay; rgb[j] = G[j] + (pc - G[j]) * t; }
+    const lum = rgb[0] * .3 + rgb[1] * .55 + rgb[2] * .15;
+    for (let j = 0; j < 3; j++) {
+      let v = lum + (rgb[j] - lum) * (1 + ao * .9 - pk * .35);  // 窪みは鮮やかに、峰はくすむ
+      v *= 1 - ao * .55; v += (1 - v) * pk * .12;
+      v = v * s * spot * tint + spec * .95;
+      d[o + j] = v * 255;
+    }
     d[o + 3] = 255;
   }
   g.putImageData(img, 0, 0);
@@ -610,12 +698,12 @@ function wall(art) {
 
 /* ---------- 実行 ---------- */
 function size(scale = 1) { const [a, b] = S.P.view.aspect.split('x').map(Number), base = 1000 * scale; return a >= b ? [base, Math.round(base * b / a)] : [Math.round(base * a / b), base]; }
-const HKEYS = ['mass', 'relief', 'drip', 'rain'];
+const HKEYS = ['mass', 'drip', 'rain'];
 function render(scale = 1, useCache = true) {
   const [W, H] = size(scale);
   let art;
   if (S.P.engine === 'matter') {
-    const key = JSON.stringify([W, H, S.seed, HKEYS.map(k => S.P[k])]);
+    const M = S.P.matter, key = JSON.stringify([W, H, S.seed, HKEYS.map(k => S.P[k]), M.kind, M.size, M.layers, M.comma]);
     if (!useCache || !S.hcache || S.hcache.key !== key) { const hm = matterHeight(W, H); hm.key = key; if (useCache) S.hcache = hm; else return matterShade(hm, W, H); }
     art = matterShade(S.hcache, W, H);
   } else art = renderSlip(W, H);
@@ -701,13 +789,13 @@ function renderFlow() {
   const P = S.P, on = (v, s) => `<span class="${v ? 'on' : 'off'}">${s}</span>`;
   let lines;
   if (P.engine === 'matter') {
-    const F = P.field, M = P.mass, R = P.relief;
+    const F = P.field, M = P.mass, R = P.matter;
     lines = [
-      `<i style="color:${F.color}">■</i> ${F.color} ─▶ U1 FIELD ground${F.ground} ─┐`,
+      `<i style="color:${F.color}">■</i><i style="color:${F.color2}">■</i> mix${F.mix} ─▶ U1 FIELD ground${F.ground} gloss${F.gloss} ─┐`,
       `seed ${String(S.seed).padEnd(10)} ─▶ ${on(M.shape !== 'none', `U2 MASS ${M.shape} ${M.cover}%`.padEnd(24))} ─┤ height map`,
-      `                    ─▶ ${on(R.height, `U3 RELIEF crumb${R.crumb} h${R.height}`.padEnd(24))} ─┼─▶ light ${F.angle}° ×${F.light}% ─▶ ${on(P.view.frame === 'wall', `U6 ${P.view.frame}`)} ─▶ OUT`,
+      `                    ─▶ ${on(R.height, `U3 MATTER ${R.kind} ${R.size} ×${R.layers}`.padEnd(24))} ─┼─▶ light ${F.angle}° ×${F.light}% ─▶ ${on(P.view.frame === 'wall', `U6 ${P.view.frame}`)} ─▶ OUT`,
       `                    ─▶ ${on(P.drip.n, `U4 DRIP ×${P.drip.n}`.padEnd(24))} ─┤`,
-      `                    ─▶ ${on(P.rain.n, `U5 RAIN ${P.rain.n} ${P.rain.angle}°`.padEnd(24))} ─┘`
+      `                    ─▶ ${on(P.rain.n, `U5 SCRATCH ${P.rain.n} ${P.rain.angle}°`.padEnd(24))} ─┘`
     ];
   } else {
     const sw = S.pal.map(c => `<i style="color:${c}">■</i>`).join('');
@@ -723,7 +811,7 @@ function renderFlow() {
 function renderReadouts() {
   const P = S.P, set = (k, t) => { const e = $(`[data-readout="${k}"]`); if (e) e.textContent = t; };
   set('comp', `${P.comp.blend}`); set('crayon', `${P.crayon.n} 片`); set('wash', `${P.wash.n} 面 · ${P.wash.alpha}%`); set('caps', `${P.caps.n} 本 · 白 ${P.caps.white}%`); set('cut', `曲線 ${P.cut.pipes} · 穴 ${P.cut.holes}`);
-  set('field', `${P.field.color} · ground ${P.field.ground}%`); set('mass', `${P.mass.shape} · ${P.mass.cover}%`); set('relief', `粒 ${P.relief.crumb} · 高さ ${P.relief.height}`); set('drip', `${P.drip.n} 本`); set('rain', `${P.rain.n} · ${P.rain.angle}°`);
+  set('field', `${P.field.color} + ${P.field.color2} · つや ${P.field.gloss}`); set('mass', `${P.mass.shape} · ${P.mass.cover}%`); set('matter', `${P.matter.kind} · ${P.matter.layers} 層 · 厚み ${P.matter.height}`); set('drip', `${P.drip.n} 本`); set('rain', `${P.rain.n} · ${P.rain.angle}°`);
   $('#engInfo').textContent = P.engine === 'matter' ? `MATTER · ${(MCOLORS.find(c => c[1] === P.field.color) || ['手で選んだ色'])[0]}` : `SLIP · ${S.pal.length} 色`;
   $$('[data-engine]').forEach(e => e.hidden = e.dataset.engine !== P.engine);
 }
@@ -760,15 +848,15 @@ function renderPalCards() {
     box.append(b);
   });
 }
-function renderColors() {
-  const box = $('#colors'); box.innerHTML = '';
+function renderColors() { colorGrid('#colors', 'color'); colorGrid('#colors2', 'color2'); }
+function colorGrid(sel, key) {
+  const box = $(sel), F = S.P.field; box.innerHTML = '';
   const chipIn = (b, c, n) => { const s = el('span', 'c'); s.style.background = c; const t = el('span', 'n'); t.textContent = n; b.append(s, t); };
-  MCOLORS.forEach(([n, c]) => { const b = el('button'); b.type = 'button'; b.title = `${n} ${c}`; b.setAttribute('aria-pressed', S.P.field.color === c); chipIn(b, c, n); b.onclick = () => { S.P.field.color = c; saveP(); renderColors(); run(false); }; box.append(b); });
-  const own = !MCOLORS.some(m => m[1] === S.P.field.color), add = el('label'); add.title = '好きな色を選ぶ'; add.setAttribute('aria-pressed', own);
-  chipIn(add, own ? S.P.field.color : 'transparent', own ? S.P.field.color : '＋ 好きな色');
-  if (!own) add.querySelector('.c').style.borderBottom = '1px dashed var(--hair)';
-  const inp = el('input'); inp.type = 'color'; inp.value = S.P.field.color; inp.setAttribute('aria-label', '好きな色を選ぶ');
-  inp.addEventListener('input', () => { S.P.field.color = inp.value; add.querySelector('.c').style.background = inp.value; add.querySelector('.n').textContent = inp.value; saveP(); clearTimeout(palT); palT = setTimeout(() => run(false), 60); });
+  MCOLORS.forEach(([n, c]) => { const b = el('button'); b.type = 'button'; b.title = `${n} ${c}`; b.setAttribute('aria-pressed', F[key] === c); chipIn(b, c, n); b.onclick = () => { F[key] = c; saveP(); renderColors(); run(false); }; box.append(b); });
+  const own = !MCOLORS.some(m => m[1] === F[key]), add = el('label'); add.title = '好きな色を選ぶ'; add.setAttribute('aria-pressed', own);
+  chipIn(add, own ? F[key] : 'transparent', own ? F[key] : '＋ 好きな色');
+  const inp = el('input'); inp.type = 'color'; inp.value = F[key]; inp.setAttribute('aria-label', '好きな色を選ぶ');
+  inp.addEventListener('input', () => { F[key] = inp.value; add.querySelector('.c').style.background = inp.value; add.querySelector('.n').textContent = inp.value; saveP(); clearTimeout(palT); palT = setTimeout(() => run(false), 60); });
   inp.addEventListener('change', () => renderColors());
   add.append(inp); box.append(add);
 }

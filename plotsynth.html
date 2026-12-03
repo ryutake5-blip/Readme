@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PLOTSYNTH</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VERSYNTH / PIXSYNTH と同じ基板の画面。出力はペンプロッターの線画:1〜3本のペン、線だけで描く。
+   流線・ハッチング・リサージュ・等高線・波形 の5つを層として重ね、枠(マスク)で切り抜く */
+:root{
+  --bg:#ffffff; --ink:#000000; --mid:#6f6f6f; --rule:#000000; --hair:#cfcfcf; --fill:#f2f2f2;
+  --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Menlo,Consolas,"Osaka-Mono","MS Gothic",monospace;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif;
+}
+@media (prefers-color-scheme: dark){ :root{ --bg:#000000; --ink:#ffffff; --mid:#8c8c8c; --rule:#ffffff; --hair:#3a3a3a; --fill:#141414; color-scheme:dark; } }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:12.5px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 48px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:1px dashed var(--ink);outline-offset:2px}
+.hdr{display:flex;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:14px}
+.hdr h1{font-size:12.5px;font-weight:700;margin:0;letter-spacing:.08em}
+.hdr .kv{display:flex;gap:4px 16px;flex-wrap:wrap;color:var(--mid)}
+.hdr .kv b{color:var(--ink);font-weight:400}
+.hdr a{color:var(--mid)}
+.flow{border:1px solid var(--rule);padding:10px 12px;margin:0 0 14px;overflow-x:auto}
+.flow pre{margin:0;font:inherit;line-height:1.45;white-space:pre}
+.flow .on{font-weight:700}.flow .off{color:var(--mid)}
+.grid{display:grid;gap:14px;min-width:0}
+.g-main{grid-template-columns:minmax(0,4fr) minmax(0,7fr)}
+.g-board{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+.g-foot{grid-template-columns:minmax(0,7fr) minmax(0,5fr);margin-top:14px}
+@media (max-width:980px){.g-main,.g-foot{grid-template-columns:minmax(0,1fr)}.g-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.g-board{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.u{border:1px solid var(--rule);min-width:0;position:relative;display:flex;flex-direction:column}
+.u > header{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--rule);padding:3px 8px;background:var(--fill)}
+.u > header b{font-weight:700;letter-spacing:.06em}
+.u > header span{color:var(--mid)}
+.u .body{padding:8px;display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.u::before,.u::after{content:"";position:absolute;width:5px;height:5px;border:1px solid var(--rule);border-radius:50%;background:var(--bg);top:-3px}
+.u::before{left:10px}.u::after{right:10px}
+.u.held{outline:1px solid var(--ink);outline-offset:2px}
+.hbtn{background:none;border:0;padding:0;cursor:pointer;color:var(--mid);font:inherit}
+.hbtn[aria-pressed="true"]{color:var(--ink);font-weight:700}
+.tbtn{background:var(--bg);border:1px solid var(--rule);padding:0 8px;cursor:pointer;border-radius:0}
+.tbtn:hover{background:var(--fill)}
+.tbtn:active{background:var(--ink);color:var(--bg)}
+select{background:var(--bg);border:1px solid var(--rule);padding:0 4px;border-radius:0;max-width:100%}
+.desc{color:var(--mid);margin:2px 0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pens{display:flex;gap:4px;align-items:center}
+.pens i{display:inline-block;width:22px;height:22px;border:1px solid var(--rule)}
+.out-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;border-bottom:1px dashed var(--hair);padding-bottom:6px;margin-bottom:8px}
+.out-title{font-family:var(--serif);font-size:18px;font-weight:400;margin:0;cursor:pointer}
+#outMeta{color:var(--mid)}
+.cv-wrap{border:1px solid var(--rule);line-height:0;display:flex;justify-content:center;background:var(--fill)}
+#out{max-width:100%;max-height:78vh;height:auto;display:block}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.acts .tbtn{padding:2px 10px}
+#go{background:var(--ink);color:var(--bg)}
+#go:hover{opacity:.85}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;grid-template-areas:"lab val" "rng rng";column-gap:6px;margin:2px 0}
+.sl label{grid-area:lab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl label small,.sw > span:first-child small{color:var(--mid);font-size:inherit}
+.sl output{grid-area:val;text-align:right;font-variant-numeric:tabular-nums}
+.sl input{grid-area:rng}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}
+input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:7px;height:12px;background:var(--ink);margin-top:-6px;border:0;border-radius:0}
+input[type=range]::-moz-range-thumb{width:7px;height:12px;background:var(--ink);border:0;border-radius:0}
+.sw{display:flex;flex-wrap:wrap;gap:0 10px;align-items:center;margin:2px 0}
+.sw > span:first-child{width:100%}
+.sw > label{cursor:pointer;white-space:nowrap;color:var(--mid)}
+.sw > label::before{content:"( ) "}
+.sw > label:has(input:checked){color:var(--ink)}
+.sw > label:has(input:checked)::before{content:"(•) "}
+.sw input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
+.sw label:has(input:focus-visible){outline:1px dashed var(--ink)}
+#seed{border:0;border-bottom:1px solid var(--ink);width:8em;padding:0 2px;background:none;border-radius:0}
+.readout{margin-top:auto;padding-top:6px;border-top:1px dotted var(--hair);color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.mem figure{margin:0;border:1px solid var(--hair);padding:4px;display:flex;flex-direction:column;gap:3px}
+.mem img{width:100%;display:block;cursor:pointer}
+.mem figcaption{font-family:var(--serif);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mem .foot{display:flex;gap:8px;color:var(--mid);flex-wrap:wrap}
+.linkbtn{background:none;border:0;padding:0;cursor:pointer;color:var(--ink);text-decoration:underline;font:inherit}
+footer{margin-top:14px;border-top:1px solid var(--rule);padding-top:6px;color:var(--mid);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+footer a{color:inherit}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:3px 10px;display:none;z-index:20;max-width:calc(100% - 32px)}
+.toast.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hdr">
+  <h1>PLOTSYNTH / PEN PLOTTER SYNTHESIZER</h1>
+  <div class="kv"><span>gen <b id="gen">0000</b></span><span><b id="lines">0</b> lines</span><span><b id="ms">—</b> ms</span><span>Ctrl+Enter = RUN</span><a href="pixsynth.html">→ PIXSYNTH</a><a href="index.html">→ VERSYNTH</a></div>
+</div>
+
+<div class="flow" aria-label="信号の流れ"><pre id="flow"></pre></div>
+
+<div class="grid g-main">
+  <div class="col">
+    <section class="u"><header><b>U0 PEN</b><span>紙とペン</span></header><div class="body">
+      <div class="sw"><span>紙とペン <small>pen.set</small></span><select id="penset" aria-label="紙とペン"></select></div>
+      <div class="pens" id="pens"></div>
+      <div class="sl" data-path="pen.width" data-label="線の太さ" data-min="1" data-max="40"></div>
+      <div class="sl" data-path="pen.alpha" data-label="インクの濃さ %" data-min="10" data-max="100"></div>
+      <div class="sl" data-path="pen.wobble" data-label="手ぶれ" data-min="0" data-max="100"></div>
+      <div class="readout" data-readout="pen"></div>
+    </div></section>
+    <section class="u"><header><b>U7 VIEW</b><span>判型</span></header><div class="body">
+      <div class="sw" data-path="view.aspect" data-label="判型" data-opts="1x1:1:1|3x4:3:4|2x3:2:3|4x3:4:3|16x9:16:9"></div>
+      <div class="sw" data-path="view.live" data-label="即時反映" data-opts="on:on|off:off"></div>
+      <div class="sw"><span>preset</span><select id="patch" aria-label="プリセット"></select></div>
+      <div class="sw"><span><label for="seed">種 <small>master.seed</small></label></span><input id="seed" type="text" inputmode="numeric"></div>
+    </div></section>
+  </div>
+
+  <section class="u"><header><b>OUT</b><span>出力</span></header><div class="body">
+    <div class="out-head"><h2 class="out-title" id="outTitle" title="押すと題が変わります"></h2><span id="outMeta"></span></div>
+    <div class="cv-wrap"><canvas id="out" width="800" height="800" aria-label="描いた線画"></canvas></div>
+    <div class="acts">
+      <button type="button" class="tbtn" id="go">RUN もう一度</button>
+      <button type="button" class="tbtn" id="store">STORE とっておく</button>
+      <button type="button" class="tbtn" id="png">PNG</button>
+      <button type="button" class="tbtn" id="png2">PNG ×2</button>
+      <button type="button" class="tbtn" id="svg">SVG</button>
+      <button type="button" class="tbtn" id="copy">COPY</button>
+    </div>
+    <p class="desc">各部品の [ ] でその層を保持(HOLD)。SVG はペンごとに層を分けて書き出すので、そのままプロッターや切り抜きに使えます。</p>
+  </div></section>
+</div>
+
+<div class="grid g-board">
+  <section class="u" data-layer="flow"><header><b>U1 FLOW</b><span>流線 <button type="button" class="hbtn" data-hold="flow">[ ]</button></span></header><div class="body">
+    <div class="sl" data-path="flow.n" data-label="粒子の数" data-min="0" data-max="3000" data-step="50"></div>
+    <div class="sl" data-path="flow.len" data-label="線の長さ" data-min="5" data-max="400" data-step="5"></div>
+    <div class="sl" data-path="flow.scale" data-label="場の細かさ" data-min="1" data-max="100"></div>
+    <div class="sl" data-path="flow.curl" data-label="うねり" data-min="0" data-max="100"></div>
+    <div class="sw" data-path="flow.field" data-label="場" data-opts="noise:雑音|vortex:渦|sink:吸い込み"></div>
+    <div class="sw" data-path="flow.pen" data-label="ペン" data-opts="0:1|1:2|2:3"></div>
+    <div class="readout" data-readout="flow"></div>
+  </div></section>
+  <section class="u" data-layer="hatch"><header><b>U2 HATCH</b><span>ハッチング <button type="button" class="hbtn" data-hold="hatch">[ ]</button></span></header><div class="body">
+    <div class="sl" data-path="hatch.levels" data-label="重ねる段" data-min="0" data-max="5"></div>
+    <div class="sl" data-path="hatch.space" data-label="線の間隔" data-min="2" data-max="40"></div>
+    <div class="sl" data-path="hatch.angle" data-label="角度 °" data-min="0" data-max="180" data-step="5"></div>
+    <div class="sl" data-path="hatch.scale" data-label="濃淡の細かさ" data-min="1" data-max="100"></div>
+    <div class="sw" data-path="hatch.tone" data-label="濃淡のもと" data-opts="noise:雑音|radial:同心|image:画像"></div>
+    <div class="row"><label class="tbtn" for="file">画像…</label><input type="file" id="file" accept="image/*" hidden><span class="desc" id="imgInfo">画像なし</span></div>
+    <div class="sw" data-path="hatch.pen" data-label="ペン" data-opts="0:1|1:2|2:3"></div>
+    <div class="readout" data-readout="hatch"></div>
+  </div></section>
+  <section class="u" data-layer="lissa"><header><b>U3 LISSA</b><span>リサージュ <button type="button" class="hbtn" data-hold="lissa">[ ]</button></span></header><div class="body">
+    <div class="sl" data-path="lissa.n" data-label="曲線の数" data-min="0" data-max="60"></div>
+    <div class="sl" data-path="lissa.a" data-label="周波数 a" data-min="1" data-max="12"></div>
+    <div class="sl" data-path="lissa.b" data-label="周波数 b" data-min="1" data-max="12"></div>
+    <div class="sl" data-path="lissa.detune" data-label="ずれ(ハーモノグラフ)" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="lissa.decay" data-label="減衰" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="lissa.size" data-label="大きさ %" data-min="10" data-max="100"></div>
+    <div class="sw" data-path="lissa.pen" data-label="ペン" data-opts="0:1|1:2|2:3"></div>
+    <div class="readout" data-readout="lissa"></div>
+  </div></section>
+  <section class="u" data-layer="contour"><header><b>U4 CNTR</b><span>等高線 <button type="button" class="hbtn" data-hold="contour">[ ]</button></span></header><div class="body">
+    <div class="sl" data-path="contour.levels" data-label="線の段数" data-min="0" data-max="60"></div>
+    <div class="sl" data-path="contour.scale" data-label="地形の細かさ" data-min="1" data-max="100"></div>
+    <div class="sl" data-path="contour.res" data-label="解像度" data-min="2" data-max="16"></div>
+    <div class="sl" data-path="contour.warp" data-label="ゆがみ" data-min="0" data-max="100"></div>
+    <div class="sw" data-path="contour.pen" data-label="ペン" data-opts="0:1|1:2|2:3"></div>
+    <div class="readout" data-readout="contour"></div>
+  </div></section>
+  <section class="u" data-layer="scope"><header><b>U5 SCOPE</b><span>波形 <button type="button" class="hbtn" data-hold="scope">[ ]</button></span></header><div class="body">
+    <div class="sl" data-path="scope.rows" data-label="行の数" data-min="0" data-max="120"></div>
+    <div class="sw" data-path="scope.wave" data-label="波形" data-opts="sine:正弦|saw:のこぎり|square:矩形|noise:雑音"></div>
+    <div class="sl" data-path="scope.freq" data-label="周波数" data-min="1" data-max="80"></div>
+    <div class="sl" data-path="scope.fm" data-label="FM の深さ" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="scope.amp" data-label="振幅 %" data-min="0" data-max="300" data-step="5"></div>
+    <div class="sl" data-path="scope.mod" data-label="場で変調 %" data-min="0" data-max="100"></div>
+    <div class="sw" data-path="scope.pen" data-label="ペン" data-opts="0:1|1:2|2:3"></div>
+    <div class="readout" data-readout="scope"></div>
+  </div></section>
+  <section class="u"><header><b>U6 MASK</b><span>枠</span></header><div class="body">
+    <div class="sw" data-path="mask.type" data-label="枠" data-opts="full:全面|circle:円|bands:帯|cells:格子"></div>
+    <div class="sl" data-path="mask.margin" data-label="余白 %" data-min="0" data-max="30"></div>
+    <div class="sl" data-path="mask.n" data-label="帯・格子の数" data-min="2" data-max="12"></div>
+    <div class="sl" data-path="mask.gap" data-label="すき間 %" data-min="0" data-max="60"></div>
+    <p class="desc">格子にすると、U3 のリサージュは升目ごとに周波数をずらした標本表になります。</p>
+    <div class="readout" data-readout="mask"></div>
+  </div></section>
+</div>
+
+<div class="grid g-foot">
+  <section class="u"><header><b>MEM</b><span>とっておいた図 <span id="memCount">0</span></span></header>
+    <div class="body"><div class="mem" id="mem"></div></div></section>
+  <section class="u"><header><b>README</b><span>使い方</span></header><div class="body">
+    <p class="desc">線だけで描くペンプロッターの合成器です。U1〜U5 の5つの描き方を層として重ね、U6 の枠で切り抜き、U0 のペンで描きます。素材がなくても描けます(濃淡も地形も種から作る)。U2 ハッチングだけは、画像を入れるとその明暗で線を引きます。</p>
+    <p class="desc">つまみを動かしても種は変わらないので、図は少しずつ変わります。RUN で新しい種になります。設定とメモリーはこのブラウザにだけ保存されます。</p>
+  </div></section>
+</div>
+
+<footer><span>plotsynth</span><span>外部ライブラリ・Webフォントなし · <a href="pixsynth.html">pixsynth</a> · <a href="index.html">versynth</a></span></footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const el = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+let toastT;
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
+
+/* ---------- 乱数と雑音 ---------- */
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function hash(...n) { let h = 2166136261; for (const x of n) { h ^= x; h = Math.imul(h, 16777619); h ^= h >>> 13; } return h >>> 0; }
+const TAU = Math.PI * 2, D2R = Math.PI / 180;
+// 値雑音:256×256 の格子に乱数を置き、なめらかに補間。4オクターブ重ねる
+function fbmOf(seed) {
+  const r = rng(seed), T = new Float32Array(65536); for (let i = 0; i < 65536; i++) T[i] = r();
+  const v = (x, y) => {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const i0 = ix & 255, i1 = (ix + 1) & 255, j0 = (iy & 255) << 8, j1 = ((iy + 1) & 255) << 8;
+    const a = T[j0 + i0], b = T[j0 + i1], c = T[j1 + i0], d = T[j1 + i1];
+    return (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sy;
+  };
+  const f = (x, y) => (v(x, y) + v(x * 2.03 + 17, y * 2.03 + 5) * .5 + v(x * 4.1 + 41, y * 4.1 + 13) * .25 + v(x * 8.3 + 7, y * 8.3 + 29) * .125) / 1.875;
+  f.smooth = (x, y) => (v(x, y) + v(x * 2.03 + 17, y * 2.03 + 5) * .3) / 1.3; // 等高線用:なめらかな地形
+  return f;
+}
+
+/* ---------- 紙とペン ---------- */
+const PENSETS = [
+  { name: '白い紙 + 黒', bg: '#f4f2ee', pens: ['#141414', '#141414', '#141414'] },
+  { name: '白い紙 + 黒・朱', bg: '#f4f2ee', pens: ['#141414', '#d0321e', '#141414'] },
+  { name: '方眼紙 + 黒・青', bg: '#f6f6f2', grid: '#bcd3e6', pens: ['#1a1a1a', '#2350b8', '#7a7a7a'] },
+  { name: '青焼き + 白', bg: '#1d3b7c', pens: ['#eef2fa', '#a9bde6', '#eef2fa'] },
+  { name: '黒 + 白', bg: '#0c0c0d', pens: ['#ececec', '#8a8a8a', '#ececec'] },
+  { name: '黒 + 白・琥珀', bg: '#0c0c0d', pens: ['#ececec', '#ffb000', '#8a8a8a'] },
+  { name: '灰 + 黒・白', bg: '#8e9193', pens: ['#121212', '#f2f2f2', '#121212'] }
+];
+const DEFAULT = {
+  pen: { set: 0, width: 6, alpha: 85, wobble: 10 },
+  flow: { n: 900, len: 120, scale: 20, curl: 60, field: 'noise', pen: '0' },
+  hatch: { levels: 0, space: 8, angle: 45, scale: 25, tone: 'noise', pen: '0' },
+  lissa: { n: 0, a: 3, b: 4, detune: 20, decay: 30, size: 80, pen: '0' },
+  contour: { levels: 0, scale: 25, res: 6, warp: 20, pen: '0' },
+  scope: { rows: 0, wave: 'sine', freq: 12, fm: 20, amp: 100, mod: 70, pen: '0' },
+  mask: { type: 'full', margin: 8, n: 4, gap: 12 },
+  view: { aspect: '1x1', live: 'on' }
+};
+const OFF = { flow: { n: 0 }, hatch: { levels: 0 }, lissa: { n: 0 }, contour: { levels: 0 }, scope: { rows: 0 } };
+const PATCHES = [
+  { name: '流れ場', p: {} },
+  { name: '渦の中の流線', p: { ...OFF, pen: { set: 4, width: 4 }, flow: { n: 1600, len: 160, field: 'vortex', curl: 40, scale: 15 }, mask: { type: 'circle', margin: 10 } } },
+  { name: '青焼きの等高線', p: { ...OFF, pen: { set: 3, width: 5 }, contour: { levels: 28, scale: 30, res: 4, warp: 35, pen: '0' }, hatch: { levels: 1, space: 12, angle: 30, scale: 10, tone: 'noise', pen: '1' } } },
+  { name: 'ハーモノグラフ', p: { ...OFF, pen: { set: 5, width: 3, alpha: 70 }, lissa: { n: 14, a: 3, b: 2, detune: 30, decay: 25, size: 92, pen: '0' } } },
+  { name: 'リサージュ標本', p: { ...OFF, pen: { set: 1, width: 5 }, lissa: { n: 6, a: 1, b: 2, detune: 0, decay: 0, size: 82, pen: '0' }, mask: { type: 'cells', n: 5, margin: 6, gap: 14 } } },
+  { name: 'ハッチングの雲', p: { ...OFF, pen: { set: 1, width: 5 }, hatch: { levels: 4, space: 7, angle: 20, scale: 22, tone: 'noise', pen: '0' }, flow: { n: 120, len: 260, curl: 30, pen: '1' } } },
+  { name: '地震計', p: { ...OFF, pen: { set: 2, width: 4 }, scope: { rows: 46, wave: 'noise', freq: 30, fm: 0, amp: 140, mod: 90, pen: '0' }, view: { aspect: '4x3' } } },
+  { name: '帯ごとの FM', p: { ...OFF, pen: { set: 6, width: 4 }, scope: { rows: 60, wave: 'sine', freq: 18, fm: 70, amp: 120, mod: 40, pen: '0' }, mask: { type: 'bands', n: 5, gap: 30, margin: 6 }, view: { aspect: '2x3' } } },
+  { name: '全部の層', p: { pen: { set: 0, width: 4 }, flow: { n: 500, len: 90, pen: '0' }, hatch: { levels: 2, space: 9, pen: '1' }, lissa: { n: 10, size: 60, pen: '0' }, contour: { levels: 14, pen: '0' }, scope: { rows: 12, amp: 80, pen: '1' } } }
+];
+const merge = (a, b) => { const o = JSON.parse(JSON.stringify(a)); for (const k in b || {}) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) o[k] = merge(o[k] || {}, b[k]); else o[k] = b[k]; } return o; };
+const getP = (P, path) => path.split('.').reduce((o, k) => o[k], P);
+const setP = (P, path, v) => { const ks = path.split('.'); const last = ks.pop(); ks.reduce((o, k) => o[k], P)[last] = v; };
+
+const LAYERS = ['hatch', 'contour', 'flow', 'scope', 'lissa'];
+const S = {
+  P: merge(DEFAULT, store.get('plotsynth.params', {})),
+  patch: store.get('plotsynth.patch', 0),
+  seed: store.get('plotsynth.seed', 1203),
+  gen: store.get('plotsynth.gen', 0),
+  held: store.get('plotsynth.held', {}),
+  lseed: store.get('plotsynth.lseed', {}),
+  img: null,                       // { w, h, v: Float32Array(暗さ 0..1) }
+  layers: {},                      // name -> [{ pen, pts }]
+  mem: store.get('plotsynth.mem', [])
+};
+const saveP = () => store.set('plotsynth.params', S.P);
+
+/* ---------- 枠 ---------- */
+function maskFn(W, H) {
+  const M = S.P.mask, m = Math.min(W, H) * M.margin / 100, x0 = m, y0 = m, x1 = W - m, y1 = H - m;
+  if (M.type === 'circle') { const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - m; return (x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= R * R; }
+  if (M.type === 'bands') { const bh = (y1 - y0) / M.n, g = M.gap / 100; return (x, y) => { if (x < x0 || x > x1 || y < y0 || y > y1) return false; const f = ((y - y0) / bh) % 1; return f >= g / 2 && f <= 1 - g / 2; }; }
+  if (M.type === 'cells') { const cw = (x1 - x0) / M.n, ch = (y1 - y0) / M.n, g = M.gap / 200; return (x, y) => { if (x < x0 || x > x1 || y < y0 || y > y1) return false; const fx = ((x - x0) / cw) % 1, fy = ((y - y0) / ch) % 1; return fx >= g && fx <= 1 - g && fy >= g && fy <= 1 - g; }; }
+  return (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+}
+// 折れ線を枠の内側だけに切り分けて加える
+function adder(out, pen, inside) {
+  return pts => {
+    let cur = [];
+    for (const p of pts) { if (inside(p[0], p[1])) cur.push(p); else { if (cur.length > 1) out.push({ pen, pts: cur }); cur = []; } }
+    if (cur.length > 1) out.push({ pen, pts: cur });
+  };
+}
+
+/* ---------- 層(オシレーター) ---------- */
+function gen(name, W, H) {
+  const P = S.P, u = Math.min(W, H) / 1000, out = [], inside = maskFn(W, H);
+  const seed = S.lseed[name] || hash(S.seed, LAYERS.indexOf(name), 9), r = rng(seed), fbm = fbmOf(hash(seed, 1));
+  const K = P[name], add = adder(out, +K.pen || 0, inside);
+  if (name === 'flow') {
+    const sc = K.scale / 1000 / u, cx = W / 2, cy = H / 2, step = 2.2 * u;
+    const angle = (x, y) => {
+      const n = (fbm(x * sc, y * sc) - .5) * TAU * 2 * K.curl / 100;
+      if (K.field === 'vortex') return Math.atan2(y - cy, x - cx) + Math.PI / 2 + n * .6;
+      if (K.field === 'sink') return Math.atan2(cy - y, cx - x) + .35 + n * .6;
+      return n;
+    };
+    for (let i = 0; i < K.n; i++) {
+      let x = r() * W, y = r() * H; const pts = [[x, y]];
+      for (let s = 0; s < K.len; s++) { const a = angle(x, y); x += Math.cos(a) * step; y += Math.sin(a) * step; if (x < 0 || y < 0 || x > W || y > H) break; pts.push([x, y]); }
+      add(pts);
+    }
+  } else if (name === 'hatch') {
+    const sc = K.scale / 1000 / u, cx = W / 2, cy = H / 2, D = Math.hypot(W, H) / 2, sp = K.space * u * 1.5, st = 2 * u;
+    const tone = K.tone === 'radial' ? (x, y) => Math.max(0, 1 - Math.hypot(x - cx, y - cy) / (Math.min(W, H) * .55)) * (.75 + fbm(x * sc, y * sc) * .5)
+      : K.tone === 'image' && S.img ? imgTone(W, H) : (x, y) => Math.min(1, Math.max(0, (fbm(x * sc, y * sc) - .25) * 2));
+    for (let k = 0; k < K.levels; k++) {
+      const th = (K.angle + k * 180 / (K.levels + 1)) * D2R, dx = Math.cos(th), dy = Math.sin(th), thr = (k + 1) / (K.levels + 1);
+      for (let o = -D; o <= D; o += sp) {
+        let cur = [];
+        for (let t = -D; t <= D; t += st) {
+          const x = cx + dx * t - dy * o, y = cy + dy * t + dx * o;
+          if (x >= 0 && y >= 0 && x <= W && y <= H && tone(x, y) > thr) cur.push([x, y]);
+          else if (cur.length) { add(cur); cur = []; }
+        }
+        if (cur.length) add(cur);
+      }
+    }
+  } else if (name === 'lissa') {
+    const M = P.mask, cells = M.type === 'cells', dec = K.decay / 100 * .06, det = K.detune / 100 * .012;
+    const curve = (cx, cy, R, a, b, ph, k) => {
+      const turns = dec || det ? 24 : 1, steps = Math.round((turns > 1 ? 360 : 600) * turns + a * b * 40), pts = [];
+      const a2 = a * (1 + det), b2 = b * (1 - det * .7), p2 = (k * .9 + r() * .3) * (det ? 1 : 0);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps * TAU * turns, e = Math.exp(-dec * t);
+        const x = (Math.sin(a * t + ph) + (det ? Math.sin(a2 * t + p2) : Math.sin(a * t + ph))) / 2, y = (Math.sin(b * t) + (det ? Math.sin(b2 * t + p2 * .7) : Math.sin(b * t))) / 2;
+        pts.push([cx + x * R * e, cy + y * R * e]);
+      }
+      add(pts);
+    };
+    if (cells) {
+      const m = Math.min(W, H) * M.margin / 100, cw = (W - 2 * m) / M.n, ch = (H - 2 * m) / M.n, R = Math.min(cw, ch) / 2 * K.size / 100 * (1 - M.gap / 100);
+      for (let j = 0; j < M.n; j++) for (let i = 0; i < M.n; i++) for (let k = 0; k < Math.max(1, Math.min(K.n, 8)); k++)
+        curve(m + (i + .5) * cw, m + (j + .5) * ch, R * (1 - k * .06), K.a + i, K.b + j, Math.PI / 2 * (k / Math.max(1, K.n)) + Math.PI / 4, k);
+    } else {
+      const R = Math.min(W, H) / 2 * K.size / 100;
+      for (let k = 0; k < K.n; k++) curve(W / 2, H / 2, R * (1 - k * .004), K.a, K.b, k * .05 + r() * .02 + Math.PI / 4, k);
+    }
+  } else if (name === 'contour') {
+    const sc = K.scale / 3500 / u, res = K.res * u * 1.5, gw = Math.ceil(W / res) + 1, gh = Math.ceil(H / res) + 1, wp = K.warp / 100 * 4;
+    const F = new Float32Array(gw * gh);
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+      const x = i * res * sc, y = j * res * sc, q = fbm(x + 3.1, y + 7.7) * wp;
+      F[j * gw + i] = fbm.smooth(x + q, y - q);
+    }
+    let lo = 1, hi = 0; for (const v of F) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    // マーチングスクエア
+    for (let l = 1; l <= K.levels; l++) {
+      const iso = lo + (hi - lo) * l / (K.levels + 1);
+      for (let j = 0; j < gh - 1; j++) for (let i = 0; i < gw - 1; i++) {
+        const a = F[j * gw + i], b = F[j * gw + i + 1], c = F[(j + 1) * gw + i + 1], d = F[(j + 1) * gw + i];
+        const idx = (a > iso ? 8 : 0) | (b > iso ? 4 : 0) | (c > iso ? 2 : 0) | (d > iso ? 1 : 0);
+        if (idx === 0 || idx === 15) continue;
+        const x = i * res, y = j * res, lerp = (p, q) => (iso - p) / (q - p);
+        const T = [x + res * lerp(a, b), y], Rr = [x + res, y + res * lerp(b, c)], B = [x + res * lerp(d, c), y + res], L = [x, y + res * lerp(a, d)];
+        const seg = { 1: [L, B], 2: [B, Rr], 3: [L, Rr], 4: [T, Rr], 5: [L, T, B, Rr], 6: [T, B], 7: [L, T], 8: [L, T], 9: [T, B], 10: [T, Rr, L, B], 11: [T, Rr], 12: [L, Rr], 13: [B, Rr], 14: [L, B] }[idx];
+        add([seg[0], seg[1]]); if (seg.length > 2) add([seg[2], seg[3]]);
+      }
+    }
+  } else if (name === 'scope') {
+    const sc = 18 / 1000 / u, m = Math.min(W, H) * .04, rh = (H - 2 * m) / Math.max(1, K.rows), ph0 = r() * 10;
+    const wave = t => { const f = t - Math.floor(t); return K.wave === 'sine' ? Math.sin(t * TAU) : K.wave === 'saw' ? f * 2 - 1 : K.wave === 'square' ? (f < .5 ? 1 : -1) : (fbm(t * 3.7, 0) - .5) * 4; };
+    for (let i = 0; i < K.rows; i++) {
+      const y0 = m + (i + .5) * rh, pts = [], ph = ph0 + i * .13;
+      for (let x = 0; x <= W; x += 1.5 * u) {
+        const xn = x / W, mod = 1 - K.mod / 100 + K.mod / 100 * Math.max(0, fbm(x * sc, y0 * sc) * 2 - .5);
+        const t = ph + xn * K.freq + K.fm / 100 * 2 * Math.sin(xn * TAU * (1 + i % 5));
+        pts.push([x, y0 + wave(t) * rh * .5 * K.amp / 100 * mod]);
+      }
+      add(pts);
+    }
+  }
+  return out;
+}
+function imgTone(W, H) {
+  const I = S.img, s = Math.max(W / I.w, H / I.h), ox = (I.w * s - W) / 2, oy = (I.h * s - H) / 2;
+  return (x, y) => { const ix = Math.min(I.w - 1, Math.max(0, Math.floor((x + ox) / s))), iy = Math.min(I.h - 1, Math.max(0, Math.floor((y + oy) / s))); return I.v[iy * I.w + ix]; };
+}
+
+/* ---------- 描く ---------- */
+function size(scale = 1) { const [a, b] = S.P.view.aspect.split('x').map(Number), base = 1000 * scale; return a >= b ? [base, Math.round(base * b / a)] : [Math.round(base * a / b), base]; }
+function paint(cv, W, H, layers, scale = 1) {
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), set = PENSETS[S.P.pen.set] || PENSETS[0], u = Math.min(W, H) / 1000;
+  g.fillStyle = set.bg; g.fillRect(0, 0, W, H);
+  if (set.grid) { g.strokeStyle = set.grid; g.lineWidth = Math.max(1, u * .8); const s = 25 * u; g.beginPath(); for (let x = 0; x <= W; x += s) { g.moveTo(x, 0); g.lineTo(x, H); } for (let y = 0; y <= H; y += s) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke(); }
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.lineWidth = S.P.pen.width / 10 * u * 1.4; g.globalAlpha = S.P.pen.alpha / 100;
+  const wob = S.P.pen.wobble / 100 * 1.6 * u, wf = fbmOf(77);
+  for (let p = 0; p < 3; p++) {
+    g.strokeStyle = set.pens[p]; g.beginPath();
+    for (const n of LAYERS) for (const L of layers[n]) {
+      if (L.pen !== p) continue;
+      L.pts.forEach((q, i) => {
+        const x = q[0] * scale + (wob ? (wf(q[0] * .01, q[1] * .01) - .5) * wob * 2 : 0), y = q[1] * scale + (wob ? (wf(q[1] * .01 + 9, q[0] * .01) - .5) * wob * 2 : 0);
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      });
+    }
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+function ensureSeeds(fresh) {
+  if (fresh) { S.seed = (Math.random() * 1e9) >>> 0; S.gen++; store.set('plotsynth.gen', S.gen); }
+  LAYERS.forEach((n, i) => { if (fresh ? !S.held[n] : !S.lseed[n]) S.lseed[n] = hash(S.seed, i, 9); });
+  store.set('plotsynth.seed', S.seed); store.set('plotsynth.lseed', S.lseed); $('#seed').value = S.seed;
+}
+function run(fresh, only) {
+  const t0 = performance.now();
+  ensureSeeds(fresh);
+  const [W, H] = size();
+  LAYERS.forEach(n => { if (!S.layers[n] || only === 'all' || only === n || (fresh && !S.held[n]) || S.layers[n].key !== `${W}x${H}`) { S.layers[n] = gen(n, W, H); S.layers[n].key = `${W}x${H}`; } });
+  paint($('#out'), W, H, S.layers);
+  if (fresh) newTitle();
+  $('#gen').textContent = String(S.gen).padStart(4, '0');
+  $('#lines').textContent = LAYERS.reduce((a, n) => a + S.layers[n].length, 0);
+  $('#ms').textContent = Math.round(performance.now() - t0);
+  renderFlow(); renderReadouts(); renderMeta();
+}
+
+/* ---------- 表示 ---------- */
+function renderFlow() {
+  const P = S.P, set = PENSETS[P.pen.set] || PENSETS[0], on = (v, s) => `<span class="${v ? 'on' : 'off'}">${s}</span>`;
+  const n = k => S.layers[k] ? S.layers[k].length : 0;
+  const L = (k, tag, v, extra) => on(v, `${tag} ${extra}`.padEnd(30) + `${String(n(k)).padStart(6)} 本 pen${+P[k].pen + 1}`) + (S.held[k] ? ' [H]' : '    ');
+  $('#flow').innerHTML = [
+    `seed ${String(S.seed).padEnd(12)}┬─▶ ${L('flow', 'U1 FLOW', P.flow.n, `${P.flow.field} n${P.flow.n} len${P.flow.len}`)} ─┐`,
+    `                  ├─▶ ${L('hatch', 'U2 HATCH', P.hatch.levels, `${P.hatch.tone} ×${P.hatch.levels} ${P.hatch.angle}°`)} ─┤`,
+    `  fbm (場・地形)  ├─▶ ${L('lissa', 'U3 LISSA', P.lissa.n, `${P.lissa.a}:${P.lissa.b} ×${P.lissa.n}`)} ─┼─▶ ${on(P.mask.type !== 'full', `U6 MASK ${P.mask.type}`)} ─▶ U0 ${set.name} ─▶ OUT`,
+    `                  ├─▶ ${L('contour', 'U4 CNTR', P.contour.levels, `levels ${P.contour.levels}`)} ─┤`,
+    `                  └─▶ ${L('scope', 'U5 SCOPE', P.scope.rows, `${P.scope.wave} rows ${P.scope.rows}`)} ─┘`
+  ].join('\n');
+}
+function renderReadouts() {
+  const P = S.P, set = (k, t) => { const e = $(`[data-readout="${k}"]`); if (e) e.textContent = t; };
+  set('pen', `${(PENSETS[P.pen.set] || PENSETS[0]).name} · ${(P.pen.width / 10).toFixed(1)} · ${P.pen.alpha}%`);
+  LAYERS.forEach(n => set(n, `${S.layers[n] ? S.layers[n].length : 0} 本 · seed ${(S.lseed[n] || 0).toString(16).padStart(8, '0')}${S.held[n] ? ' · HOLD' : ''}`));
+  set('mask', `${P.mask.type} · 余白 ${P.mask.margin}%`);
+  $$('[data-hold]').forEach(b => { const h = !!S.held[b.dataset.hold]; b.textContent = h ? '[H]' : '[ ]'; b.setAttribute('aria-pressed', h); b.closest('.u').classList.toggle('held', h); });
+}
+function renderPens() {
+  const set = PENSETS[S.P.pen.set] || PENSETS[0], box = $('#pens'); box.innerHTML = '';
+  const bg = el('i'); bg.style.background = set.bg; bg.title = '紙'; box.append(bg, document.createTextNode(' '));
+  set.pens.forEach((c, i) => { const p = el('i'); p.style.background = c; p.title = `ペン ${i + 1}`; box.append(p); });
+}
+function renderMeta() { const o = $('#out'); $('#outMeta').textContent = `${o.width}×${o.height} · ${PATCHES[S.patch] ? PATCHES[S.patch].name : ''}`; }
+const T1 = ['測量', '風', '標本', '軌道', '等圧線', '回路', '潮', '信号', '振り子', '方位', '磁場', '断面'];
+const T2 = ['図', 'の記録', 'No.2', 'の写し', 'について', 'の試し刷り', 'の譜', 'の観測'];
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+function newTitle() { const r = rng(hash(S.seed, 11)); S.title = pick(r, T1) + pick(r, T2); $('#outTitle').textContent = S.title; store.set('plotsynth.title', S.title); }
+
+/* ---------- 部品 ---------- */
+let liveT;
+function changed(path) {
+  saveP();
+  const mod = path.split('.')[0];
+  if (S.P.view.live !== 'on' && path !== 'view.live') { renderFlow(); return; }
+  clearTimeout(liveT);
+  liveT = setTimeout(() => {
+    if (LAYERS.includes(mod)) run(false, mod);
+    else if (mod === 'pen' || path === 'view.live') { const [W, H] = size(); paint($('#out'), W, H, S.layers); renderReadouts(); renderFlow(); }
+    else run(false, 'all');
+  }, 30);
+}
+function makeSlider(d) {
+  const path = d.dataset.path, id = 'p-' + path.replace('.', '-');
+  d.innerHTML = `<label for="${id}">${d.dataset.label} <small>${path}</small></label><output for="${id}"></output><input type="range" id="${id}" min="${d.dataset.min}" max="${d.dataset.max}" step="${d.dataset.step || 1}">`;
+  const inp = d.querySelector('input'), out = d.querySelector('output');
+  const sync = () => { inp.value = getP(S.P, path); out.textContent = inp.value; };
+  sync(); d.sync = sync;
+  inp.addEventListener('input', () => { setP(S.P, path, +inp.value); out.textContent = inp.value; changed(path); });
+  inp.addEventListener('dblclick', () => { setP(S.P, path, getP(DEFAULT, path)); sync(); changed(path); });
+}
+function makeSwitch(d) {
+  const path = d.dataset.path, name = 'p-' + path.replace('.', '-');
+  d.innerHTML = `<span>${d.dataset.label} <small>${path}</small></span>` + d.dataset.opts.split('|').map(o => { const i = o.indexOf(':'); return `<label><input type="radio" name="${name}" value="${o.slice(0, i)}">${o.slice(i + 1)}</label>`; }).join('');
+  const sync = () => d.querySelectorAll('input').forEach(i => i.checked = i.value === String(getP(S.P, path)));
+  sync(); d.sync = sync;
+  d.addEventListener('change', e => { setP(S.P, path, e.target.value); changed(path); });
+}
+$$('.sl[data-path]').forEach(makeSlider);
+$$('.sw[data-path]').forEach(makeSwitch);
+const syncAll = () => { $$('[data-path]').forEach(d => d.sync && d.sync()); $('#penset').value = S.P.pen.set; renderPens(); };
+
+const penSel = $('#penset');
+PENSETS.forEach((p, i) => { const o = el('option'); o.value = i; o.textContent = p.name; penSel.append(o); });
+penSel.value = S.P.pen.set;
+penSel.addEventListener('change', () => { S.P.pen.set = +penSel.value; renderPens(); changed('pen.set'); });
+const patchSel = $('#patch');
+PATCHES.forEach((p, i) => { const o = el('option'); o.value = i; o.textContent = String(i + 1).padStart(2, '0') + '  ' + p.name; patchSel.append(o); });
+patchSel.value = S.patch;
+patchSel.addEventListener('change', () => {
+  S.patch = +patchSel.value; store.set('plotsynth.patch', S.patch);
+  S.P = merge(DEFAULT, PATCHES[S.patch].p); saveP(); syncAll();
+  S.held = {}; store.set('plotsynth.held', S.held);
+  run(true);
+});
+$$('[data-hold]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.hold; S.held[n] = !S.held[n]; store.set('plotsynth.held', S.held); renderReadouts(); renderFlow(); }));
+$('#go').addEventListener('click', () => run(true));
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(true); } });
+$('#seed').addEventListener('change', e => { const v = parseInt(e.target.value, 10); if (isNaN(v)) return; S.seed = v >>> 0; LAYERS.forEach((n, i) => { if (!S.held[n]) S.lseed[n] = hash(S.seed, i, 9); }); run(false, 'all'); });
+$('#outTitle').addEventListener('click', () => { S.seed = hash(S.seed, 5); newTitle(); });
+
+// ハッチングの濃淡に使う画像(明暗だけを読む)
+async function useImage(file) {
+  if (!file || !/^image\//.test(file.type)) { toast('画像ファイルを選んでください。'); return; }
+  const url = URL.createObjectURL(file);
+  const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url; });
+  URL.revokeObjectURL(url);
+  if (!img) { toast('画像を読めませんでした。'); return; }
+  const s = Math.min(1, 400 / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * s)), h = Math.max(1, Math.round(img.height * s));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data, v = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) v[i] = 1 - (.299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2]) / 255;
+  S.img = { w, h, v };
+  $('#imgInfo').textContent = `${file.name || '画像'} · ${w}×${h}(明暗だけ使う)`;
+  S.P.hatch.tone = 'image'; if (!S.P.hatch.levels) S.P.hatch.levels = 4; saveP(); syncAll(); run(false, 'hatch');
+}
+$('#file').addEventListener('change', e => { useImage(e.target.files[0]); e.target.value = ''; });
+document.addEventListener('paste', e => { const f = [...((e.clipboardData || {}).files || [])].find(f => /^image\//.test(f.type)); if (f) useImage(f); });
+
+/* ---------- 書き出し ---------- */
+let dlNS = null;
+if (window.claude && window.claude.use) window.claude.use('downloads').then(ns => { dlNS = ns; }).catch(() => {});
+async function saveFile(filename, blob) {
+  if (dlNS) { try { await dlNS.save({ filename, data: blob }); } catch (e) { toast('保存しませんでした。'); } return; }
+  const a = el('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const fname = ext => `plotsynth-${String(S.gen).padStart(4, '0')}.${ext}`;
+$('#png').addEventListener('click', () => $('#out').toBlob(b => saveFile(fname('png'), b)));
+$('#png2').addEventListener('click', () => { const [W, H] = size(); const c = document.createElement('canvas'); paint(c, W * 2, H * 2, S.layers, 2); c.toBlob(b => saveFile(fname('png'), b)); });
+$('#svg').addEventListener('click', () => {
+  const [W, H] = size(), set = PENSETS[S.P.pen.set] || PENSETS[0], sw = (S.P.pen.width / 10 * 1.4).toFixed(2);
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="${set.bg}"/>`;
+  for (let p = 0; p < 3; p++) {
+    const ls = LAYERS.flatMap(n => S.layers[n].filter(L => L.pen === p));
+    if (!ls.length) continue;
+    svg += `<g id="pen${p + 1}" fill="none" stroke="${set.pens[p]}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${S.P.pen.alpha / 100}">`;
+    for (const L of ls) svg += `<polyline points="${L.pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}"/>`;
+    svg += '</g>';
+  }
+  svg += '</svg>';
+  saveFile(fname('svg'), new Blob([svg], { type: 'image/svg+xml' }));
+});
+$('#copy').addEventListener('click', () => $('#out').toBlob(async b => {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast('画像をコピーしました。'); }
+  catch (e) { toast('このブラウザではコピーできません。PNG で保存してください。'); }
+}));
+
+function thumb() { const cv = $('#out'), s = 300 / Math.max(cv.width, cv.height), c = document.createElement('canvas'); c.width = Math.round(cv.width * s); c.height = Math.round(cv.height * s); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .85); }
+$('#store').addEventListener('click', () => {
+  S.mem.unshift({ title: S.title, at: Date.now(), thumb: thumb(), P: S.P, seed: S.seed, lseed: { ...S.lseed } });
+  while (S.mem.length && !store.set('plotsynth.mem', S.mem)) S.mem.pop();
+  renderMem(); toast('とっておきました。設定と種も一緒です。');
+});
+function renderMem() {
+  const box = $('#mem'); box.innerHTML = ''; $('#memCount').textContent = S.mem.length;
+  if (!S.mem.length) { const p = el('p', 'desc'); p.textContent = 'まだありません。'; box.append(p); return; }
+  S.mem.forEach((m, i) => {
+    const f = el('figure'), img = el('img'); img.src = m.thumb; img.alt = m.title; img.title = '押すと呼び戻す';
+    img.onclick = () => { S.P = merge(DEFAULT, m.P); saveP(); syncAll(); S.seed = m.seed; S.lseed = { ...m.lseed }; S.title = m.title; $('#outTitle').textContent = m.title; run(false, 'all'); toast('設定と種を呼び戻しました。'); };
+    const cap = el('figcaption'); cap.textContent = m.title;
+    const foot = el('div', 'foot'), dt = el('span'); dt.textContent = new Date(m.at).toLocaleDateString('ja-JP');
+    const rm = el('button', 'linkbtn'); rm.type = 'button'; rm.textContent = 'del';
+    rm.onclick = () => { S.mem.splice(i, 1); store.set('plotsynth.mem', S.mem); renderMem(); };
+    foot.append(dt, rm); f.append(img, cap, foot); box.append(f);
+  });
+}
+
+/* ---------- 起動 ---------- */
+$('#seed').value = S.seed;
+S.title = store.get('plotsynth.title', '');
+renderPens(); renderMem();
+if (S.title) $('#outTitle').textContent = S.title; else newTitle();
+run(false);
+}
+</script>
+</body>
+</html>

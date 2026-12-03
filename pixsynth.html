@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PIXSYNTH</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VERSYNTH と同じ基板のシルク印刷。モノクロ・等幅。部品番号と内部パラメータ名をそのまま見せ、畳まない */
+:root{
+  --bg:#ffffff; --ink:#000000; --mid:#6f6f6f; --rule:#000000; --hair:#cfcfcf; --fill:#f2f2f2;
+  --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Menlo,Consolas,"Osaka-Mono","MS Gothic",monospace;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif;
+}
+@media (prefers-color-scheme: dark){ :root{ --bg:#000000; --ink:#ffffff; --mid:#8c8c8c; --rule:#ffffff; --hair:#3a3a3a; --fill:#141414; color-scheme:dark; } }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:12.5px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 48px}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:1px dashed var(--ink);outline-offset:2px}
+.mid{color:var(--mid)}
+.hdr{display:flex;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:14px}
+.hdr h1{font-size:12.5px;font-weight:700;margin:0;letter-spacing:.08em}
+.hdr .kv{display:flex;gap:4px 16px;flex-wrap:wrap;color:var(--mid)}
+.hdr .kv b{color:var(--ink);font-weight:400}
+.flow{border:1px solid var(--rule);padding:10px 12px;margin:0 0 14px;overflow-x:auto}
+.flow pre{margin:0;font:inherit;line-height:1.45;white-space:pre}
+.flow .on{font-weight:700}
+.flow .off{color:var(--mid)}
+.grid{display:grid;gap:14px;min-width:0}
+.g-main{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.g-board{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:980px){.g-main{grid-template-columns:minmax(0,1fr)}.g-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.g-board{grid-template-columns:minmax(0,1fr)}}
+.u{border:1px solid var(--rule);min-width:0;position:relative;display:flex;flex-direction:column}
+.u > header{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--rule);padding:3px 8px;background:var(--fill)}
+.u > header b{font-weight:700;letter-spacing:.06em}
+.u > header span{color:var(--mid)}
+.u .body{padding:8px;display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.u::before,.u::after{content:"";position:absolute;width:5px;height:5px;border:1px solid var(--rule);border-radius:50%;background:var(--bg);top:-3px}
+.u::before{left:10px}.u::after{right:10px}
+.tabs{display:flex;gap:0}
+.tabs button,.tbtn{background:var(--bg);border:1px solid var(--rule);padding:0 8px;cursor:pointer;border-radius:0}
+.tabs button + button{border-left:0}
+.tabs button[aria-selected="true"],.tbtn:active{background:var(--ink);color:var(--bg)}
+.tbtn:hover{background:var(--fill)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+select{background:var(--bg);border:1px solid var(--rule);padding:0 4px;border-radius:0;max-width:100%}
+
+/* 素材 */
+.srcview{border:1px solid var(--hair);background:var(--fill);display:grid;place-items:center;min-height:220px;position:relative}
+.srcview.drag{border-style:dashed;border-color:var(--ink)}
+.srcview canvas{max-width:100%;max-height:300px;display:block;image-rendering:auto}
+textarea#txt{width:100%;min-height:96px;border:1px solid var(--hair);padding:6px 8px;font-family:var(--serif);font-size:13.5px;line-height:1.7;resize:vertical;background:var(--bg);border-radius:0}
+textarea#txt:focus{outline:none;border-color:var(--ink)}
+.pal{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--rule);width:max-content;max-width:100%}
+.pal i{display:block;width:12px;height:12px}
+
+/* 出力 */
+.out-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;border-bottom:1px dashed var(--hair);padding-bottom:6px;margin-bottom:6px}
+.out-title{font-family:var(--serif);font-size:18px;font-weight:400;margin:0;cursor:pointer}
+#outMeta{color:var(--mid)}
+.stage{display:grid;grid-template-columns:7.4em minmax(0,1fr);gap:6px;align-items:stretch}
+.stage.vertical{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+.rail{display:flex;flex-direction:column;min-width:0;contain:size}
+.stage.vertical .rail{flex-direction:row;height:5.6em}
+.band{flex:1;min-height:0;min-width:0;display:flex;align-items:center;gap:4px;border-bottom:1px dotted var(--hair);overflow:hidden;white-space:nowrap;color:var(--mid);background:none;border-top:0;border-left:0;border-right:0;padding:0;cursor:pointer;text-align:left;font:inherit}
+.stage.vertical .band{writing-mode:vertical-rl;border-bottom:0;border-right:1px dotted var(--hair);justify-content:flex-start}
+.band::before{content:"[ ]"}
+.band.held{color:var(--ink);font-weight:700}
+.band.held::before{content:"[H]"}
+.cv-wrap{position:relative;min-width:0;line-height:0;border:1px solid var(--rule)}
+#out{width:100%;height:auto;display:block;cursor:crosshair;image-rendering:pixelated}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.acts .tbtn{padding:2px 10px}
+#go{background:var(--ink);color:var(--bg)}
+#go:hover{opacity:.85}
+
+/* パラメータ */
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;grid-template-areas:"lab val" "rng rng";column-gap:6px;margin:2px 0}
+.sl label{grid-area:lab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl label small{color:var(--mid);font-size:inherit}
+.sl output{grid-area:val;text-align:right;font-variant-numeric:tabular-nums}
+.sl input{grid-area:rng}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}
+input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:7px;height:12px;background:var(--ink);margin-top:-6px;border:0;border-radius:0}
+input[type=range]::-moz-range-thumb{width:7px;height:12px;background:var(--ink);border:0;border-radius:0}
+.sw{display:flex;flex-wrap:wrap;gap:0 10px;align-items:center;margin:2px 0}
+.sw > span:first-child{width:100%}
+.sw > span:first-child small{color:var(--mid);font-size:inherit}
+.sw > label{cursor:pointer;white-space:nowrap;color:var(--mid)}
+.sw > label::before{content:"( ) "}
+.sw > label:has(input:checked){color:var(--ink)}
+.sw > label:has(input:checked)::before{content:"(•) "}
+.sw input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
+.sw label:has(input:focus-visible){outline:1px dashed var(--ink)}
+#seed{border:0;border-bottom:1px solid var(--ink);width:7em;padding:0 2px;background:none;border-radius:0}
+.readout{margin-top:auto;padding-top:6px;border-top:1px dotted var(--hair);color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desc{color:var(--mid);margin:2px 0}
+
+/* メモリー */
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.mem figure{margin:0;border:1px solid var(--hair);padding:4px;display:flex;flex-direction:column;gap:3px}
+.mem img{width:100%;display:block;cursor:pointer}
+.mem figcaption{font-family:var(--serif);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mem .foot{display:flex;gap:8px;color:var(--mid);flex-wrap:wrap}
+.linkbtn{background:none;border:0;padding:0;cursor:pointer;color:var(--ink);text-decoration:underline;font:inherit}
+.g-foot{grid-template-columns:minmax(0,7fr) minmax(0,5fr);margin-top:14px}
+@media (max-width:980px){.g-foot{grid-template-columns:minmax(0,1fr)}}
+footer{margin-top:14px;border-top:1px solid var(--rule);padding-top:6px;color:var(--mid);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+footer a{color:inherit}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:3px 10px;display:none;z-index:20;max-width:calc(100% - 32px)}
+.toast.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hdr">
+  <h1>PIXSYNTH / IMAGE SYNTHESIZER</h1>
+  <div class="kv"><span>gen <b id="gen">0000</b></span><span><b id="ms">—</b> ms</span><span>Ctrl+Enter = RUN</span><a href="index.html" class="mid">→ VERSYNTH</a></div>
+</div>
+
+<div class="flow" aria-label="信号の流れ"><pre id="flow"></pre></div>
+
+<div class="grid g-main">
+  <section class="u" aria-labelledby="u0">
+    <header><b id="u0">U0 SRC</b><span>素材</span></header>
+    <div class="body">
+      <div class="row">
+        <div class="tabs" role="tablist" aria-label="素材の切り替え">
+          <button type="button" role="tab" data-tab="A" aria-selected="true">src.A</button>
+          <button type="button" role="tab" data-tab="B" aria-selected="false">src.B</button>
+        </div>
+        <select id="gensel" aria-label="内蔵の素材を作る">
+          <option value="">generate…</option>
+          <option value="text">TEXT 文字を組む</option>
+          <option value="versynth">VERSYNTH の詩</option>
+          <option value="noise">NOISE 雲</option>
+          <option value="grad">GRAD 階調</option>
+          <option value="grid">GRID 格子</option>
+          <option value="rings">RINGS 同心円</option>
+        </select>
+        <label class="tbtn" for="file">file…</label>
+        <input type="file" id="file" accept="image/*" hidden>
+        <button type="button" class="tbtn" id="swap">A⇄B</button>
+      </div>
+      <div class="srcview" id="srcview" title="画像をドロップ / 貼り付け"><canvas id="srcCv" width="10" height="10"></canvas></div>
+      <textarea id="txt" spellcheck="false" aria-label="TEXT で組む文字"></textarea>
+      <div class="row mid"><span id="srcInfo"></span></div>
+      <div class="row"><span class="mid">palette</span><div class="pal" id="pal"></div></div>
+    </div>
+  </section>
+
+  <section class="u" aria-labelledby="u9">
+    <header><b id="u9">U9 OUT</b><span>出力</span></header>
+    <div class="body">
+      <div class="out-head">
+        <h2 class="out-title" id="outTitle" title="押すと題が変わります"></h2>
+        <span id="outMeta"></span>
+      </div>
+      <div class="stage" id="stage">
+        <div class="rail" id="rail"></div>
+        <div class="cv-wrap"><canvas id="out" width="512" height="512" aria-label="合成した画像"></canvas></div>
+      </div>
+      <div class="acts">
+        <button type="button" class="tbtn" id="go">RUN もう一度</button>
+        <button type="button" class="tbtn" id="store">STORE とっておく</button>
+        <button type="button" class="tbtn" id="png">PNG</button>
+        <button type="button" class="tbtn" id="copy">COPY</button>
+        <span class="mid">[ ] = 帯を保持(HOLD) · BLK の帯は押して墨を直せる</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="grid g-board" style="margin-top:14px">
+  <section class="u"><header><b>U1 CUT</b><span>カットアップ</span></header><div class="body">
+    <div class="sl" data-path="mix.cut" data-label="混ぜる量" data-min="0" data-max="100"></div>
+    <div class="sw" data-path="cut.unit" data-label="切り方" data-opts="strip:短冊|block:四角|scissors:はさみ"></div>
+    <div class="sl" data-path="cut.pieces" data-label="1帯の紙片" data-min="1" data-max="12"></div>
+    <div class="sl" data-path="cut.zoom" data-label="拡大 %" data-min="50" data-max="300" data-step="10"></div>
+    <div class="readout" data-readout="cut"></div>
+  </div></section>
+  <section class="u"><header><b>U2 FLD</b><span>フォールドイン</span></header><div class="body">
+    <div class="sl" data-path="mix.fold" data-label="混ぜる量" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="fold.pos" data-label="折り目 %" data-min="10" data-max="90" data-step="5"></div>
+    <div class="sl" data-path="fold.jog" data-label="ずらし %" data-min="0" data-max="50"></div>
+    <p class="desc">A の帯の前半 + B の帯の後半</p>
+    <div class="readout" data-readout="fold"></div>
+  </div></section>
+  <section class="u"><header><b>U3 MKV</b><span>マルコフ連鎖</span></header><div class="body">
+    <div class="sl" data-path="mix.mk" data-label="混ぜる量" data-min="0" data-max="100"></div>
+    <div class="sw" data-path="mk.ctx" data-label="文脈" data-opts="row:左だけ|2d:左+上"></div>
+    <div class="sl" data-path="mk.order" data-label="次数" data-min="1" data-max="4"></div>
+    <div class="sl" data-path="mk.cell" data-label="画素の大きさ" data-min="1" data-max="16"></div>
+    <div class="sl" data-path="mk.k" data-label="色数" data-min="2" data-max="24"></div>
+    <div class="readout" data-readout="mk"></div>
+  </div></section>
+  <section class="u"><header><b>U4 BLK</b><span>墨消し</span></header><div class="body">
+    <div class="sl" data-path="mix.bo" data-label="混ぜる量" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="bo.keep" data-label="残す %" data-min="2" data-max="60"></div>
+    <div class="sl" data-path="bo.cell" data-label="墨の目" data-min="4" data-max="48" data-step="2"></div>
+    <div class="sw" data-path="bo.pick" data-label="残し方" data-opts="edge:輪郭|light:明るい所|rand:くじ"></div>
+    <div class="readout" data-readout="bo"></div>
+  </div></section>
+  <section class="u"><header><b>U5 C+7</b><span>色ずらし</span></header><div class="body">
+    <div class="sl" data-path="c7.amount" data-label="置換率 %" data-min="0" data-max="100"></div>
+    <div class="sl" data-path="c7.n" data-label="N" data-min="1" data-max="24"></div>
+    <div class="sw" data-path="c7.order" data-label="並べ方" data-opts="luma:明るさ|hue:色相"></div>
+    <div class="sw" data-path="c7.lex" data-label="色見本" data-opts="src:素材|mix:素材+インク"></div>
+    <div class="readout" data-readout="c7"></div>
+  </div></section>
+  <section class="u"><header><b>U6 FORM</b><span>定型</span></header><div class="body">
+    <div class="sw" data-path="form.type" data-label="定型" data-opts="free:自由|bayer:網目|fs:誤差拡散|dot:網点|mosaic:モザイク"></div>
+    <div class="sl" data-path="form.grain" data-label="粒 px" data-min="1" data-max="16"></div>
+    <div class="sl" data-path="form.levels" data-label="階調" data-min="2" data-max="8"></div>
+    <div class="sw" data-path="form.ink" data-label="インク" data-opts="color:色|mono:墨|duo:2色"></div>
+    <div class="readout" data-readout="form"></div>
+  </div></section>
+  <section class="u"><header><b>U7 MST</b><span>全体</span></header><div class="body">
+    <div class="sl" data-path="master.bands" data-label="帯の数" data-min="1" data-max="16"></div>
+    <div class="sl" data-path="master.ab" data-label="src.B 比 %" data-min="0" data-max="100"></div>
+    <div class="sw" data-path="master.aspect" data-label="判型" data-opts="1x1:1:1|4x5:4:5|3x2:3:2|2x3:2:3|16x9:16:9"></div>
+    <div class="sw"><span><label for="seed">種 <small>master.seed</small></label></span><input id="seed" type="text" inputmode="numeric"></div>
+  </div></section>
+  <section class="u"><header><b>U8 VIEW</b><span>表示</span></header><div class="body">
+    <div class="sw" data-path="view.dir" data-label="帯の向き" data-opts="h:横|v:縦"></div>
+    <div class="sw" data-path="view.raw" data-label="紙片の縁" data-opts="on:見せる|off:隠す"></div>
+    <div class="sw" data-path="view.live" data-label="即時反映" data-opts="on:on|off:off"></div>
+    <div class="sw"><span>preset</span><select id="patch" aria-label="プリセット"></select></div>
+  </div></section>
+</div>
+
+<div class="grid g-foot">
+  <section class="u"><header><b>MEM</b><span>とっておいた絵 <span id="memCount">0</span></span></header>
+    <div class="body"><div class="mem" id="mem"></div></div></section>
+  <section class="u"><header><b>README</b><span>使い方</span></header><div class="body">
+    <p class="desc">画面を帯に分け、帯ごとに U1〜U4 の「混ぜる量」の比で作り方を抽選し、U5 色ずらし → U6 定型 の順に通して出力します。VERSYNTH の「行」が、ここでは「帯」です。</p>
+    <p class="desc">CUT = 紙片を切って貼る。FLD = A と B を折り目でつなぐ。MKV = 素材の色の並びの確率をたどって描く。BLK = 墨で塗り、目立つ所だけ残す。C+7 = 色見本を明るさ(または色相)順に並べ、N 色あとの色に置き換える(ウリポの N+7)。</p>
+    <p class="desc">つまみを動かしても種は変わらないので、絵は少しずつ変わります。RUN で新しい種になります。素材は画像のドロップ・貼り付け・ファイル、または generate… から。素材・設定・メモリーはこのブラウザにだけ保存されます。</p>
+  </div></section>
+</div>
+
+<footer><span>pixsynth</span><span>外部ライブラリ・Webフォントなし · <a href="index.html">versynth</a></span></footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const el = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+let toastT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+
+/* ---------- 乱数(種から決まる) ---------- */
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function hash(...n) { let h = 2166136261; for (const x of n) { h ^= x; h = Math.imul(h, 16777619); h ^= h >>> 13; } return h >>> 0; }
+const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1));
+
+/* ---------- 設定 ---------- */
+const DEFAULT = {
+  mix: { cut: 60, fold: 30, mk: 30, bo: 20 },
+  cut: { unit: 'strip', pieces: 5, zoom: 100 },
+  fold: { pos: 50, jog: 10 },
+  mk: { ctx: '2d', order: 2, cell: 4, k: 8 },
+  bo: { keep: 18, cell: 16, pick: 'edge' },
+  c7: { amount: 0, n: 7, order: 'luma', lex: 'src' },
+  form: { type: 'free', grain: 3, levels: 2, ink: 'color' },
+  master: { bands: 8, ab: 50, aspect: '1x1' },
+  view: { dir: 'h', raw: 'on', live: 'on' }
+};
+const PATCHES = [
+  { name: '初期設定', p: {} },
+  { name: '切り貼り新聞', p: { mix: { cut: 100, fold: 0, mk: 0, bo: 15 }, cut: { unit: 'scissors', pieces: 7, zoom: 140 }, form: { type: 'fs', grain: 2, levels: 2, ink: 'mono' }, master: { bands: 6 } } },
+  { name: '壊れたテレビ', p: { mix: { cut: 20, fold: 60, mk: 70, bo: 0 }, mk: { ctx: 'row', order: 1, cell: 2, k: 6 }, fold: { jog: 40 }, master: { bands: 16 }, form: { type: 'free', ink: 'color' } } },
+  { name: 'ウリポ C+7', p: { mix: { cut: 40, fold: 40, mk: 0, bo: 0 }, c7: { amount: 100, n: 7, lex: 'mix', order: 'hue' }, master: { bands: 4 } } },
+  { name: '墨消しの詩', p: { mix: { cut: 0, fold: 0, mk: 0, bo: 100 }, bo: { keep: 12, cell: 12, pick: 'edge' }, form: { type: 'free', ink: 'mono' }, master: { bands: 3 } } },
+  { name: 'リソグラフ', p: { mix: { cut: 70, fold: 30, mk: 20, bo: 0 }, form: { type: 'dot', grain: 5, levels: 2, ink: 'duo' }, c7: { amount: 0 } } },
+  { name: 'マルコフ織物', p: { mix: { cut: 0, fold: 0, mk: 100, bo: 0 }, mk: { ctx: '2d', order: 3, cell: 6, k: 10 }, master: { bands: 1 }, form: { type: 'bayer', grain: 2, levels: 4, ink: 'color' } } },
+  { name: '縦書きの紙片', p: { mix: { cut: 80, fold: 20, mk: 0, bo: 30 }, cut: { unit: 'strip', pieces: 3 }, view: { dir: 'v' }, master: { aspect: '2x3', bands: 7 }, form: { type: 'mosaic', grain: 4, levels: 8, ink: 'color' } } }
+];
+const merge = (a, b) => { const o = JSON.parse(JSON.stringify(a)); for (const k in b || {}) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) o[k] = merge(o[k] || {}, b[k]); else o[k] = b[k]; } return o; };
+const getP = (P, path) => path.split('.').reduce((o, k) => o[k], P);
+const setP = (P, path, v) => { const ks = path.split('.'); const last = ks.pop(); ks.reduce((o, k) => o[k], P)[last] = v; };
+
+const S = {
+  P: merge(DEFAULT, store.get('pixsynth.params', {})),
+  patch: store.get('pixsynth.patch', 0),
+  seed: store.get('pixsynth.seed', 1234),
+  gen: store.get('pixsynth.gen', 0),
+  tab: 'A',
+  srcDef: store.get('pixsynth.srcdef', { A: { kind: 'text', text: '' }, B: { kind: 'noise' } }),
+  src: { A: null, B: null },   // { cv, data(ImageData), w, h, pal }
+  bands: [],                   // { osc, raw(ImageData), held, mask, seed }
+  mem: store.get('pixsynth.mem', [])
+};
+const saveP = () => store.set('pixsynth.params', S.P);
+
+/* ---------- 素材 ---------- */
+const MAXSRC = 640;
+const INKS = ['#ff48b0', '#0078bf', '#ffe800', '#00a95c', '#ff6c2f', '#765ba7', '#e45d50', '#3255a4', '#f15060', '#00838a', '#ffb511', '#000000', '#f2efe6', '#62a8e5', '#ac936e', '#d2515e'].map(hex2rgb);
+function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+const DEFAULT_TEXT = {
+  A: '古池や\n蛙飛こむ\n水のおと',
+  B: 'I celebrate myself,\nand sing myself.'
+};
+function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+function genSource(kind, ab, text) {
+  const w = 512, h = 512, c = canvas(w, h), g = c.getContext('2d');
+  const r = rng(hash(ab.charCodeAt(0), kind.length, 99));
+  if (kind === 'text' || kind === 'versynth') {
+    g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, w, h);
+    const lines = (text || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 12);
+    if (!lines.length) lines.push('…');
+    const vertical = /[぀-ヿ一-鿿]/.test(lines.join(''));
+    g.fillStyle = '#111'; g.textBaseline = 'middle'; g.textAlign = 'center';
+    const font = sz => `${sz}px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif`;
+    if (vertical) {
+      const maxLen = Math.max(...lines.map(l => [...l].length));
+      const sz = Math.floor(Math.min((w - 60) / lines.length / 1.3, (h - 60) / maxLen));
+      g.font = font(sz);
+      const colW = sz * 1.3, x0 = w / 2 + (lines.length - 1) * colW / 2;
+      lines.forEach((l, i) => [...l].forEach((ch, j) => {
+        const x = x0 - i * colW, y = (h - maxLen * sz) / 2 + sz / 2 + j * sz;
+        if ('、。,.ー〜'.includes(ch)) { g.save(); g.translate(x, y); if ('ー〜'.includes(ch)) g.rotate(Math.PI / 2); g.fillText(ch, '、。'.includes(ch) ? sz * .3 : 0, '、。'.includes(ch) ? -sz * .3 : 0); g.restore(); }
+        else g.fillText(ch, x, y);
+      }));
+    } else {
+      let sz = 120; g.font = font(sz);
+      const widest = () => Math.max(...lines.map(l => g.measureText(l).width));
+      while (sz > 10 && (widest() > w - 50 || sz * 1.25 * lines.length > h - 50)) { sz -= 2; g.font = font(sz); }
+      lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * sz * 1.25));
+    }
+  } else if (kind === 'noise') {
+    const img = g.createImageData(w, h), d = img.data;
+    const G = 9, grid = []; for (let i = 0; i < (G + 1) * (G + 1) * 3; i++) grid.push(r());
+    const oct = [[8, 1], [16, .5], [32, .25]].map(([n, a]) => { const t = []; for (let i = 0; i < (n + 1) * (n + 1); i++) t.push(r()); return { n, a, t }; });
+    const sm = t => t * t * (3 - 2 * t);
+    const samp = (o, x, y) => { const fx = x * o.n, fy = y * o.n, ix = Math.floor(fx), iy = Math.floor(fy), tx = sm(fx - ix), ty = sm(fy - iy), N = o.n + 1, v = (i, j) => o.t[Math.min(j, o.n) * N + Math.min(i, o.n)]; return (v(ix, iy) * (1 - tx) + v(ix + 1, iy) * tx) * (1 - ty) + (v(ix, iy + 1) * (1 - tx) + v(ix + 1, iy + 1) * tx) * ty; };
+    const c1 = INKS[ri(r, 0, 9)], c2 = INKS[ri(r, 0, 9)];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let v = 0; for (const o of oct) v += samp(o, x / w, y / h) * o.a; v /= 1.75;
+      v = Math.min(1, Math.max(0, (v - .2) * 1.7));
+      const i = (y * w + x) * 4;
+      for (let k = 0; k < 3; k++) d[i + k] = 244 * (1 - v) + (c1[k] * (1 - v) + c2[k] * v) * v * .9 + 10 * v;
+      d[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  } else if (kind === 'grad') {
+    const gr = g.createLinearGradient(0, 0, w, h);
+    gr.addColorStop(0, rgbs(INKS[ri(r, 0, 10)])); gr.addColorStop(.5, rgbs(INKS[ri(r, 0, 10)])); gr.addColorStop(1, rgbs(INKS[ri(r, 0, 10)]));
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  } else if (kind === 'grid') {
+    g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, w, h);
+    const n = ri(r, 6, 12), s = w / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (r() < .35) { g.fillStyle = rgbs(INKS[ri(r, 0, 11)]); g.fillRect(i * s, j * s, s, s); }
+    g.strokeStyle = '#111'; g.lineWidth = 2;
+    for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s, h); g.moveTo(0, i * s); g.lineTo(w, i * s); g.stroke(); }
+  } else if (kind === 'rings') {
+    g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, w, h);
+    const cx = w * (.3 + r() * .4), cy = h * (.3 + r() * .4), a = INKS[ri(r, 0, 10)], b = INKS[ri(r, 0, 10)];
+    for (let rad = 720, i = 0; rad > 4; rad -= 18, i++) { g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.fillStyle = rgbs(i % 2 ? a : (i % 3 ? b : [244, 241, 234])); g.fill(); }
+  }
+  return c;
+}
+const rgbs = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+
+function versynthPoem() {
+  const notes = store.get('versynth.notes', []);
+  if (!notes.length) return null;
+  const n = notes[Math.floor(Math.random() * notes.length)];
+  return (n.text || '').trim();
+}
+
+function fitCanvas(img) {
+  const s = Math.min(1, MAXSRC / Math.max(img.width, img.height));
+  const c = canvas(Math.max(1, Math.round(img.width * s)), Math.max(1, Math.round(img.height * s)));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+function setSourceCanvas(ab, c) {
+  const g = c.getContext('2d', { willReadFrequently: true });
+  S.src[ab] = { cv: c, w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height), pal: {} };
+}
+async function buildSource(ab) {
+  const def = S.srcDef[ab];
+  if (def.kind === 'image' && def.url) {
+    const img = await loadImg(def.url).catch(() => null);
+    if (img) { setSourceCanvas(ab, fitCanvas(img)); return; }
+    def.kind = 'noise';
+  }
+  const text = def.kind === 'text' || def.kind === 'versynth' ? (def.text || DEFAULT_TEXT[ab]) : '';
+  setSourceCanvas(ab, genSource(def.kind, ab, text));
+}
+function loadImg(url) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; }); }
+
+function saveSrcDef() {
+  if (!store.set('pixsynth.srcdef', S.srcDef)) {
+    // 画像が大きすぎて保存できないときは、画像は今回だけ使う
+    const slim = JSON.parse(JSON.stringify(S.srcDef));
+    for (const k of ['A', 'B']) if (slim[k].kind === 'image') slim[k] = { kind: 'noise' };
+    store.set('pixsynth.srcdef', slim);
+    toast('画像が大きくて保存できませんでした。今回だけ使います。');
+  }
+}
+
+async function useImageFile(file) {
+  if (!file || !/^image\//.test(file.type)) { toast('画像ファイルを選んでください。'); return; }
+  const url = URL.createObjectURL(file);
+  const img = await loadImg(url).catch(() => null);
+  URL.revokeObjectURL(url);
+  if (!img) { toast('画像を読めませんでした。'); return; }
+  const c = fitCanvas(img);
+  S.srcDef[S.tab] = { kind: 'image', url: c.toDataURL('image/jpeg', .88), name: file.name };
+  saveSrcDef();
+  setSourceCanvas(S.tab, c);
+  toast(`${file.name || '画像'} を src.${S.tab} に入れました。`);
+  showSrc(); regen();
+}
+
+/* ---------- パレット(k-means) ---------- */
+function palette(src, k) {
+  if (src.pal[k]) return src.pal[k];
+  const d = src.data.data, n = src.w * src.h, step = Math.max(1, Math.floor(n / 6000));
+  const pts = []; for (let i = 0; i < n; i += step) pts.push([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
+  // 明るさ順に並べて等間隔に初期値を取る(毎回同じ結果になる)
+  const sorted = pts.slice().sort((a, b) => luma(a) - luma(b));
+  let cs = []; for (let j = 0; j < k; j++) cs.push(sorted[Math.floor((j + .5) / k * sorted.length)].slice());
+  for (let it = 0; it < 8; it++) {
+    const sum = cs.map(() => [0, 0, 0, 0]);
+    for (const p of pts) { const j = nearest(cs, p); const s = sum[j]; s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; s[3]++; }
+    cs = cs.map((c, j) => sum[j][3] ? [sum[j][0] / sum[j][3], sum[j][1] / sum[j][3], sum[j][2] / sum[j][3]] : c);
+  }
+  return (src.pal[k] = cs.map(c => c.map(Math.round)));
+}
+const luma = c => .299 * c[0] + .587 * c[1] + .114 * c[2];
+function nearest(cs, p) { let b = 0, bd = 1e9; for (let j = 0; j < cs.length; j++) { const c = cs[j], dr = c[0] - p[0], dg = c[1] - p[1], db = c[2] - p[2], dd = dr * dr * .3 + dg * dg * .59 + db * db * .11; if (dd < bd) { bd = dd; b = j; } } return b; }
+function hue(c) { const [r, g, b] = c.map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < .06) return -1 + luma(c) / 255; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; }
+
+/* ---------- 帯の幾何 ---------- */
+function outSize() {
+  const [a, b] = S.P.master.aspect.split(/[x:]/).map(Number);
+  const base = 640;
+  return a >= b ? [base, Math.round(base * b / a)] : [Math.round(base * a / b), base];
+}
+function bandRect(i, n, W, H) {
+  if (S.P.view.dir === 'h') { const y0 = Math.round(i * H / n), y1 = Math.round((i + 1) * H / n); return { x: 0, y: y0, w: W, h: y1 - y0 }; }
+  const x0 = Math.round(i * W / n), x1 = Math.round((i + 1) * W / n); return { x: x0, y: 0, w: x1 - x0, h: H };
+}
+// 素材の中で、出力の rect に対応する場所(画像全体を出力いっぱいに覆う)
+function coverMap(src, W, H) { const s = Math.max(W / src.w, H / src.h); return { s, ox: (src.w * s - W) / 2, oy: (src.h * s - H) / 2 }; }
+function drawCover(g, src, rect, W, H, dx = 0, dy = 0) {
+  const m = coverMap(src, W, H);
+  g.drawImage(src.cv, (rect.x + m.ox + dx) / m.s, (rect.y + m.oy + dy) / m.s, rect.w / m.s, rect.h / m.s, rect.x, rect.y, rect.w, rect.h);
+}
+
+/* ---------- オシレーター ---------- */
+const OSC = ['cut', 'fold', 'mk', 'bo'];
+const OSC_TAG = { cut: 'CUT', fold: 'FLD', mk: 'MKV', bo: 'BLK' };
+function pickOsc(r) {
+  const m = S.P.mix, tot = m.cut + m.fold + m.mk + m.bo;
+  if (!tot) return 'cut';
+  let x = r() * tot; for (const o of OSC) { x -= m[o]; if (x < 0) return o; } return 'bo';
+}
+const pickSrc = r => (r() * 100 < S.P.master.ab ? 'B' : 'A');
+
+function renderBand(b, rect, W, H) {
+  const c = canvas(W, H), g = c.getContext('2d', { willReadFrequently: true });
+  const r = rng(b.seed), raw = S.P.view.raw === 'on';
+  g.save(); g.beginPath(); g.rect(rect.x, rect.y, rect.w, rect.h); g.clip();
+  const base = S.src[pickSrc(r)];
+  if (b.osc === 'cut') {
+    g.fillStyle = '#f4f1ea'; g.fillRect(rect.x, rect.y, rect.w, rect.h);
+    const P = S.P.cut, n = P.pieces, along = S.P.view.dir === 'h' ? rect.w : rect.h;
+    // 帯を n 片に切り分け、それぞれに素材のどこかの紙片を貼る
+    let cuts = [0]; for (let i = 1; i < n; i++) cuts.push(r()); cuts.push(1); cuts.sort((a, b) => a - b);
+    for (let i = 0; i < n; i++) {
+      const s = S.src[pickSrc(r)], zoom = P.zoom / 100;
+      const a0 = cuts[i] * along, a1 = cuts[i + 1] * along;
+      let pr;
+      if (P.unit === 'strip') pr = S.P.view.dir === 'h' ? { x: rect.x + a0, y: rect.y, w: a1 - a0, h: rect.h } : { x: rect.x, y: rect.y + a0, w: rect.w, h: a1 - a0 };
+      else {
+        const pw = (S.P.view.dir === 'h' ? (a1 - a0) : rect.w) * (0.8 + r() * .7), ph = (S.P.view.dir === 'h' ? rect.h : (a1 - a0)) * (0.8 + r() * .7);
+        const cx = S.P.view.dir === 'h' ? rect.x + (a0 + a1) / 2 : rect.x + rect.w * r(), cy = S.P.view.dir === 'h' ? rect.y + rect.h * r() : rect.y + (a0 + a1) / 2;
+        pr = { x: cx - pw / 2, y: cy - ph / 2, w: pw, h: ph };
+      }
+      // 素材から切り出す場所
+      const sw = pr.w / zoom, sh = pr.h / zoom, m = Math.max(sw / s.w, sh / s.h, 1);
+      const cw = sw / m, ch = sh / m, sx = r() * (s.w - cw), sy = r() * (s.h - ch);
+      g.save();
+      g.translate(pr.x + pr.w / 2, pr.y + pr.h / 2);
+      if (P.unit !== 'strip') g.rotate((r() - .5) * (P.unit === 'scissors' ? .5 : .12));
+      g.beginPath();
+      if (P.unit === 'scissors') { const pts = 7; for (let k = 0; k < pts; k++) { const t = k / pts * Math.PI * 2, rr = .5 + (r() - .5) * .35; const px = Math.cos(t) * pr.w * rr * 1.1, py = Math.sin(t) * pr.h * rr * 1.1; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); }
+      else g.rect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
+      if (raw && P.unit !== 'strip') { g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 4; g.shadowOffsetX = 2; g.shadowOffsetY = 2; g.fillStyle = '#fff'; g.fill(); g.shadowColor = 'transparent'; }
+      g.save(); g.clip();
+      g.drawImage(s.cv, sx, sy, cw, ch, -pr.w / 2, -pr.h / 2, pr.w, pr.h);
+      g.restore();
+      if (raw) { g.lineWidth = P.unit === 'strip' ? 1 : 3; g.strokeStyle = P.unit === 'strip' ? 'rgba(0,0,0,.5)' : '#fff'; g.stroke(); }
+      g.restore();
+    }
+  } else if (b.osc === 'fold') {
+    const P = S.P.fold, A = S.src.A, B = S.src.B, h = S.P.view.dir === 'h';
+    const along = h ? rect.w : rect.h, cut = along * P.pos / 100;
+    const jogA = (r() - .5) * P.jog / 50 * (h ? H : W), jogB = (r() - .5) * P.jog / 50 * (h ? H : W);
+    const ra = h ? { x: rect.x, y: rect.y, w: cut, h: rect.h } : { x: rect.x, y: rect.y, w: rect.w, h: cut };
+    const rb = h ? { x: rect.x + cut, y: rect.y, w: rect.w - cut, h: rect.h } : { x: rect.x, y: rect.y + cut, w: rect.w, h: rect.h - cut };
+    drawCover(g, A, ra, W, H, h ? 0 : jogA, h ? jogA : 0);
+    drawCover(g, B, rb, W, H, h ? 0 : jogB, h ? jogB : 0);
+    if (raw) { g.strokeStyle = 'rgba(0,0,0,.55)'; g.setLineDash([4, 3]); g.beginPath(); if (h) { g.moveTo(rect.x + cut + .5, rect.y); g.lineTo(rect.x + cut + .5, rect.y + rect.h); } else { g.moveTo(rect.x, rect.y + cut + .5); g.lineTo(rect.x + rect.w, rect.y + cut + .5); } g.stroke(); g.setLineDash([]); }
+  } else if (b.osc === 'mk') {
+    markov(g, base, rect, W, H, r);
+  } else if (b.osc === 'bo') {
+    drawCover(g, base, rect, W, H);
+    blackout(g, b, rect, r);
+  }
+  g.restore();
+  return g.getImageData(rect.x, rect.y, rect.w, rect.h);
+}
+
+/* マルコフ連鎖:素材を色数 k に減色し、セル単位で「左の order 個(+上)」から次の色を引く */
+const mkCache = new Map();
+function markovModel(src, P, W, H) {
+  const key = [src.w, src.h, src.cv.__id || (src.cv.__id = Math.random()), P.k, P.cell, P.order, P.ctx, W, H].join('|');
+  if (mkCache.has(key)) return mkCache.get(key);
+  const pal = palette(src, P.k), m = coverMap(src, W, H);
+  // 学習用に素材を出力と同じ縮尺のセル格子に落とす
+  const cw = Math.max(2, Math.min(220, Math.floor(src.w * m.s / P.cell))), ch = Math.max(2, Math.min(220, Math.floor(src.h * m.s / P.cell)));
+  const c = canvas(cw, ch), g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingEnabled = true; g.drawImage(src.cv, 0, 0, cw, ch);
+  const d = g.getImageData(0, 0, cw, ch).data, q = new Uint8Array(cw * ch);
+  for (let i = 0; i < cw * ch; i++) q[i] = nearest(pal, [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
+  const tables = []; // tables[o] : 次数 o の表(後退用)
+  for (let o = 0; o <= P.order; o++) tables.push(new Map());
+  const ctxKey = (arr, x, y, o, w) => { let s = ''; for (let j = 1; j <= o; j++) s += (x - j >= 0 ? arr[y * w + x - j] : 'x') + ','; if (P.ctx === '2d' && o > 0) s += '^' + (y > 0 ? arr[(y - 1) * w + x] : 'x'); return s; };
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const v = q[y * cw + x];
+    for (let o = 0; o <= P.order; o++) { const k = ctxKey(q, x, y, o, cw); let a = tables[o].get(k); if (!a) tables[o].set(k, a = []); a.push(v); }
+  }
+  const model = { pal, tables, ctxKey, first: q };
+  mkCache.set(key, model); if (mkCache.size > 12) mkCache.delete(mkCache.keys().next().value);
+  return model;
+}
+function markov(g, src, rect, W, H, r) {
+  const P = S.P.mk, md = markovModel(src, P, W, H);
+  const cw = Math.ceil(rect.w / P.cell), ch = Math.ceil(rect.h / P.cell), out = new Uint8Array(cw * ch);
+  let backs = 0;
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    let pick = null;
+    for (let o = P.order; o >= 0; o--) { const a = md.tables[o].get(md.ctxKey(out, x, y, o, cw)); if (a) { pick = a[Math.floor(r() * a.length)]; break; } backs++; }
+    out[y * cw + x] = pick == null ? 0 : pick;
+  }
+  S.mkBack = backs / (cw * ch);
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { g.fillStyle = rgbs(md.pal[out[y * cw + x]]); g.fillRect(rect.x + x * P.cell, rect.y + y * P.cell, P.cell, P.cell); }
+}
+
+/* 墨消し:セルごとに目立ち度を測り、上位 keep% だけ残す。b.mask で手直しを覚える */
+function blackout(g, b, rect, r) {
+  const P = S.P.bo, cs = P.cell, cw = Math.ceil(rect.w / cs), ch = Math.ceil(rect.h / cs);
+  const d = g.getImageData(rect.x, rect.y, rect.w, rect.h).data, sc = [];
+  for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) {
+    let s = 0, n = 0, mn = 255, mx = 0;
+    for (let y = cy * cs; y < Math.min(rect.h, cy * cs + cs); y += 2) for (let x = cx * cs; x < Math.min(rect.w, cx * cs + cs); x += 2) {
+      const i = (y * rect.w + x) * 4, l = luma([d[i], d[i + 1], d[i + 2]]); s += l; n++; if (l < mn) mn = l; if (l > mx) mx = l;
+    }
+    const v = P.pick === 'edge' ? mx - mn : P.pick === 'light' ? s / Math.max(1, n) : r() * 255;
+    sc.push({ i: cy * cw + cx, v: v + r() * 6 });
+  }
+  const keepN = Math.round(sc.length * P.keep / 100), kept = new Set(sc.slice().sort((a, b) => b.v - a.v).slice(0, keepN).map(o => o.i));
+  if (!b.mask || b.mask.length !== cw * ch || b.maskKey !== `${cs}|${P.keep}|${P.pick}`) { b.mask = new Int8Array(cw * ch); b.maskKey = `${cs}|${P.keep}|${P.pick}`; }
+  b.grid = { cw, ch, cs, x: rect.x, y: rect.y };
+  g.fillStyle = '#0b0b0b';
+  for (let i = 0; i < cw * ch; i++) {
+    const keep = b.mask[i] ? b.mask[i] > 0 : kept.has(i);
+    if (!keep) { const x = rect.x + (i % cw) * cs, y = rect.y + Math.floor(i / cw) * cs; g.fillRect(x - .5, y - .5, cs + 1, cs + 1); }
+  }
+}
+
+/* ---------- FX ---------- */
+function fxC7(img) {
+  const P = S.P.c7; S.c7info = '';
+  if (!P.amount) return;
+  const k = 12;
+  let lex = palette(S.src.A, k).concat(palette(S.src.B, k));
+  if (P.lex === 'mix') lex = lex.concat(INKS);
+  const keyf = P.order === 'luma' ? luma : hue;
+  const order = lex.map((c, i) => ({ c, i, v: keyf(c) })).sort((a, b) => a.v - b.v);
+  const r = rng(hash(S.seed, 77));
+  const srcCols = palette(S.src.A, k).concat(palette(S.src.B, k));
+  // 素材色ごとに、並べた表で N 色あとの色を決める(置換率で選ばれた色だけ)
+  const map = srcCols.map((c, i) => {
+    if (r() * 100 >= P.amount) return null;
+    const pos = order.findIndex(o => o.i === i);
+    return order[(pos + P.n) % order.length].c;
+  });
+  S.c7info = `${map.filter(Boolean).length}/${srcCols.length} 色を置換 · 表 ${order.length} 色`;
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const p = [d[i], d[i + 1], d[i + 2]], j = nearest(srcCols, p), t = map[j];
+    if (!t) continue;
+    const s = srcCols[j];
+    d[i] = clamp(t[0] + (p[0] - s[0])); d[i + 1] = clamp(t[1] + (p[1] - s[1])); d[i + 2] = clamp(t[2] + (p[2] - s[2]));
+  }
+}
+const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
+const BAYER = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
+function fxForm(img, W, H) {
+  const P = S.P.form, d = img.data;
+  // インク:mono=墨一色、duo=2色(種で選ぶ)
+  const r = rng(hash(S.seed, 5)), duoA = INKS[ri(r, 0, 10)], paper = [244, 241, 234], ink = [17, 17, 17];
+  let duoB = INKS[ri(r, 0, 10)]; if (duoB === duoA) duoB = INKS[11];
+  if (P.ink !== 'color') for (let i = 0; i < d.length; i += 4) { const l = luma([d[i], d[i + 1], d[i + 2]]); d[i] = d[i + 1] = d[i + 2] = l; }
+  const L = P.levels - 1, g = P.grain;
+  const qv = v => Math.round(v / 255 * L) / L * 255;
+  if (P.type === 'bayer') {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = (BAYER[(Math.floor(y / g) % 8) * 8 + Math.floor(x / g) % 8] / 64 - .5) * 255 / L, i = (y * W + x) * 4; for (let k = 0; k < 3; k++) d[i + k] = qv(clamp(d[i + k] + t)); }
+  } else if (P.type === 'fs') {
+    // 粒の大きさごとに縮めて誤差拡散し、拡大して戻す
+    const w = Math.ceil(W / g), h = Math.ceil(H / g), buf = new Float32Array(w * h * 3);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (Math.min(H - 1, y * g) * W + Math.min(W - 1, x * g)) * 4; for (let k = 0; k < 3; k++) buf[(y * w + x) * 3 + k] = d[i + k]; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 3; k++) {
+      const i = (y * w + x) * 3 + k, o = buf[i], n = qv(clamp(o)), e = o - n; buf[i] = n;
+      if (x + 1 < w) buf[i + 3] += e * 7 / 16;
+      if (y + 1 < h) { if (x > 0) buf[i + w * 3 - 3] += e * 3 / 16; buf[i + w * 3] += e * 5 / 16; if (x + 1 < w) buf[i + w * 3 + 3] += e / 16; }
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, j = (Math.floor(y / g) * w + Math.floor(x / g)) * 3; for (let k = 0; k < 3; k++) d[i + k] = buf[j + k]; }
+  } else if (P.type === 'dot') {
+    const cs = Math.max(3, g * 2);
+    const src = new Uint8ClampedArray(d);
+    for (let cy = 0; cy < H; cy += cs) for (let cx = 0; cx < W; cx += cs) {
+      const ci = (Math.min(H - 1, cy + cs / 2 | 0) * W + Math.min(W - 1, cx + cs / 2 | 0)) * 4;
+      for (let k = 0; k < 3; k++) {
+        const cov = 1 - src[ci + k] / 255, rad = Math.sqrt(cov) * cs * .72;
+        for (let y = cy; y < Math.min(H, cy + cs); y++) for (let x = cx; x < Math.min(W, cx + cs); x++) {
+          const dx = x - cx - cs / 2 + .5, dy = y - cy - cs / 2 + .5;
+          d[(y * W + x) * 4 + k] = dx * dx + dy * dy < rad * rad ? 0 : 255;
+        }
+      }
+    }
+  } else if (P.type === 'mosaic') {
+    const cs = Math.max(2, g * 2);
+    for (let cy = 0; cy < H; cy += cs) for (let cx = 0; cx < W; cx += cs) {
+      const s = [0, 0, 0]; let n = 0;
+      for (let y = cy; y < Math.min(H, cy + cs); y++) for (let x = cx; x < Math.min(W, cx + cs); x++) { const i = (y * W + x) * 4; s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; n++; }
+      for (let y = cy; y < Math.min(H, cy + cs); y++) for (let x = cx; x < Math.min(W, cx + cs); x++) { const i = (y * W + x) * 4; for (let k = 0; k < 3; k++) d[i + k] = L >= 7 ? s[k] / n : qv(s[k] / n); }
+    }
+  } else if (P.levels < 8 && P.ink !== 'color') {
+    for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) d[i + k] = qv(d[i + k]);
+  }
+  if (P.ink !== 'color') {
+    const A = P.ink === 'duo' ? duoA : ink, B = P.ink === 'duo' ? duoB : ink;
+    for (let i = 0; i < d.length; i += 4) {
+      const t = 1 - d[i] / 255; // 0 = 紙, 1 = インク
+      if (P.ink === 'duo') { const t1 = Math.min(1, t * 2), t2 = Math.max(0, t * 2 - 1); for (let k = 0; k < 3; k++) d[i + k] = paper[k] * (1 - t1) + A[k] * t1 * (1 - t2) + Math.min(A[k], B[k]) * t2 * 1; }
+      else for (let k = 0; k < 3; k++) d[i + k] = paper[k] * (1 - t) + B[k] * t;
+    }
+  }
+  S.formInfo = P.ink === 'duo' ? `インク ${rgbs(duoA)} / ${rgbs(duoB)}` : '';
+}
+
+/* ---------- 合成 ---------- */
+function regen(fresh) {
+  // fresh: 新しい種で、保持していない帯を作りなおす
+  if (!S.src.A || !S.src.B) return;
+  const t0 = performance.now();
+  const [W, H] = outSize(), n = S.P.master.bands;
+  const shapeKey = `${W}x${H}|${n}|${S.P.view.dir}`;
+  if (S.shapeKey !== shapeKey) { S.bands = S.bands.slice(0, n); S.bands.forEach(b => b.raw = null); S.shapeKey = shapeKey; }
+  if (fresh) {
+    S.seed = (Math.random() * 1e9) >>> 0; store.set('pixsynth.seed', S.seed); $('#seed').value = S.seed;
+  }
+  for (let i = 0; i < n; i++) {
+    let b = S.bands[i];
+    if (!b) b = S.bands[i] = { held: false };
+    if (b.held && b.raw && !fresh && b.rawKey === shapeKey) continue;
+    if (b.held && b.raw && fresh) continue;
+    if (!b.held || !b.seed) { b.seed = hash(S.seed, i, 31); const r = rng(hash(b.seed, 3)); b.osc = pickOsc(r); b.mask = null; }
+    b.raw = renderBand(b, bandRect(i, n, W, H), W, H); b.rawKey = shapeKey;
+  }
+  composite(W, H);
+  if (fresh) { S.gen++; store.set('pixsynth.gen', S.gen); newTitle(); }
+  $('#gen').textContent = String(S.gen).padStart(4, '0');
+  $('#ms').textContent = Math.round(performance.now() - t0);
+}
+function composite(W, H) {
+  [W, H] = W ? [W, H] : outSize();
+  const cv = $('#out'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d', { willReadFrequently: true }), n = S.P.master.bands;
+  S.bands.slice(0, n).forEach((b, i) => { const r = bandRect(i, n, W, H); if (b.raw && b.raw.width === r.w && b.raw.height === r.h) g.putImageData(b.raw, r.x, r.y); });
+  const img = g.getImageData(0, 0, W, H);
+  fxC7(img); fxForm(img, W, H);
+  g.putImageData(img, 0, 0);
+  renderRail(); renderFlow(); renderReadouts(); renderMeta();
+}
+
+/* ---------- 表示 ---------- */
+function renderRail() {
+  const rail = $('#rail'); rail.innerHTML = '';
+  $('#stage').classList.toggle('vertical', S.P.view.dir === 'v');
+  S.bands.slice(0, S.P.master.bands).forEach((b, i) => {
+    const bt = el('button', 'band' + (b.held ? ' held' : ''));
+    bt.type = 'button';
+    bt.textContent = ` ${String(i + 1).padStart(2, '0')} ${OSC_TAG[b.osc] || ''}`;
+    bt.title = b.held ? '保持を外す' : 'この帯を保持';
+    bt.setAttribute('aria-pressed', b.held);
+    bt.onclick = () => { b.held = !b.held; renderRail(); };
+    rail.append(bt);
+  });
+}
+function bar(v, n = 10) { const k = Math.round(v / 100 * n); return '█'.repeat(k) + '·'.repeat(n - k); }
+function renderFlow() {
+  const P = S.P, m = P.mix, tot = m.cut + m.fold + m.mk + m.bo || 1;
+  const cnt = { cut: 0, fold: 0, mk: 0, bo: 0 }; S.bands.slice(0, P.master.bands).forEach(b => cnt[b.osc]++);
+  const on = (v, s) => `<span class="${v ? 'on' : 'off'}">${s}</span>`;
+  const row = (o, tag, extra) => on(m[o], `${tag} ${bar(m[o] / tot * 100)} ${String(Math.round(m[o] / tot * 100)).padStart(3)}% ×${cnt[o]} ${extra}`.padEnd(46));
+  const lines = [
+    `src.A ─┐   ${row('cut', 'U1 CUT', `${P.cut.unit} ${P.cut.pieces}p`)} ─┐`,
+    `       ├──▶${row('fold', 'U2 FLD', `fold ${P.fold.pos}%`)} ─┼─▶ ${on(P.c7.amount, `U5 C+7 n=${P.c7.n} ${P.c7.amount}%`)} ─▶ ${on(P.form.type !== 'free' || P.form.ink !== 'color', `U6 ${P.form.type}/${P.form.ink}`)} ─▶ U9 OUT`,
+    `src.B ─┘   ${row('mk', 'U3 MKV', `o${P.mk.order} k${P.mk.k} ${P.mk.ctx}`)} ─┤`,
+    `  B=${String(P.master.ab).padStart(3)}%   ${row('bo', 'U4 BLK', `keep ${P.bo.keep}%`)} ─┘   bands ${P.master.bands} ${P.view.dir === 'h' ? '═ 横' : '║ 縦'} · ${P.master.aspect.replace('x', ':')} · seed ${S.seed}`
+  ];
+  $('#flow').innerHTML = lines.join('\n');
+}
+function renderReadouts() {
+  const P = S.P, [W, H] = outSize();
+  const set = (k, t) => { const e = $(`[data-readout="${k}"]`); if (e) e.textContent = t; };
+  set('cut', `${P.cut.unit} × ${P.cut.pieces} · zoom ${P.cut.zoom}% · edge ${P.view.raw}`);
+  set('fold', `A[0..${P.fold.pos}%] + B[${P.fold.pos}..100%] · jog ±${P.fold.jog}%`);
+  set('mk', `grid ${Math.ceil(W / P.mk.cell)}×${Math.ceil(H / P.mk.cell)} · backoff ${S.mkBack != null ? Math.round(S.mkBack * 100) + '%' : '—'}`);
+  set('bo', `cell ${P.bo.cell}px · ${P.bo.pick} · keep ${P.bo.keep}%`);
+  set('c7', S.c7info || 'off');
+  set('form', S.formInfo || `${P.form.type} · grain ${P.form.grain} · lv ${P.form.levels}`);
+}
+function renderMeta() {
+  const [W, H] = outSize();
+  $('#outMeta').textContent = `${W}×${H} · ${PATCHES[S.patch] ? PATCHES[S.patch].name : ''}`;
+}
+const T1 = ['無題', '紙片', '雨', '午後', '切手', '窓', '波', '方角', '墨', '灯', '庭', '地図', '回路', '鳥', '信号'];
+const T2 = ['の習作', 'と鋏', 'の手紙', 'のための図', 'の断面', '第二番', 'を折る', 'の網点', 'の記憶', 'について'];
+function newTitle() { const r = rng(hash(S.seed, 11, Date.now() & 0xffff)); S.title = T1[ri(r, 0, T1.length - 1)] + T2[ri(r, 0, T2.length - 1)]; $('#outTitle').textContent = S.title; store.set('pixsynth.title', S.title); }
+
+function showSrc() {
+  const s = S.src[S.tab], def = S.srcDef[S.tab];
+  if (!s) return;
+  const c = $('#srcCv'); c.width = s.w; c.height = s.h; c.getContext('2d').drawImage(s.cv, 0, 0);
+  $('#srcInfo').textContent = `src.${S.tab} · ${def.kind}${def.name ? ' ' + def.name : ''} · ${s.w}×${s.h}`;
+  const isText = def.kind === 'text' || def.kind === 'versynth';
+  const ta = $('#txt'); ta.hidden = !isText; ta.value = isText ? (def.text || DEFAULT_TEXT[S.tab]) : '';
+  const pal = $('#pal'); pal.innerHTML = '';
+  palette(s, S.P.mk.k).forEach(c => { const i = el('i'); i.style.background = rgbs(c); i.title = rgbs(c); pal.append(i); });
+  $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab));
+}
+
+/* ---------- 部品(スライダー・スイッチ) ---------- */
+let liveT;
+const FX_ONLY = /^(c7|form)\./;
+function changed(path) {
+  saveP();
+  if (S.P.view.live !== 'on' && !/^view\./.test(path)) { renderFlow(); renderReadouts(); return; }
+  clearTimeout(liveT);
+  liveT = setTimeout(() => {
+    if (FX_ONLY.test(path)) composite();
+    else if (path === 'view.live') { renderFlow(); }
+    else { S.bands.forEach(b => { if (!b.held) b.raw = null; }); regen(false); }
+    if (path === 'mk.k') showSrc();
+  }, 40);
+}
+function makeSlider(d) {
+  const path = d.dataset.path, id = 'p-' + path.replace('.', '-');
+  d.innerHTML = `<label for="${id}">${d.dataset.label} <small>${path}</small></label><output for="${id}"></output><input type="range" id="${id}" min="${d.dataset.min}" max="${d.dataset.max}" step="${d.dataset.step || 1}">`;
+  const inp = d.querySelector('input'), out = d.querySelector('output');
+  const sync = () => { inp.value = getP(S.P, path); out.textContent = inp.value; };
+  sync(); d.sync = sync;
+  inp.addEventListener('input', () => { setP(S.P, path, +inp.value); out.textContent = inp.value; changed(path); });
+  inp.addEventListener('dblclick', () => { setP(S.P, path, getP(DEFAULT, path)); sync(); changed(path); });
+}
+function makeSwitch(d) {
+  const path = d.dataset.path, name = 'p-' + path.replace('.', '-');
+  d.innerHTML = `<span>${d.dataset.label} <small>${path}</small></span>` + d.dataset.opts.split('|').map(o => { const i = o.indexOf(':'), v = o.slice(0, i), l = o.slice(i + 1); return `<label><input type="radio" name="${name}" value="${v}">${l}</label>`; }).join('');
+  const sync = () => d.querySelectorAll('input').forEach(i => i.checked = i.value === String(getP(S.P, path)));
+  sync(); d.sync = sync;
+  d.addEventListener('change', e => { setP(S.P, path, e.target.value); changed(path); });
+}
+$$('.sl[data-path]').forEach(makeSlider);
+$$('.sw[data-path]').forEach(makeSwitch);
+const syncAll = () => $$('[data-path]').forEach(d => d.sync && d.sync());
+
+const patchSel = $('#patch');
+PATCHES.forEach((p, i) => { const o = el('option'); o.value = i; o.textContent = String(i + 1).padStart(2, '0') + '  ' + p.name; patchSel.append(o); });
+patchSel.value = S.patch;
+patchSel.addEventListener('change', () => {
+  S.patch = +patchSel.value; store.set('pixsynth.patch', S.patch);
+  S.P = merge(DEFAULT, PATCHES[S.patch].p); saveP(); syncAll();
+  S.bands.forEach(b => b.held = false);
+  regen(true); showSrc();
+});
+
+/* ---------- 操作 ---------- */
+$$('.tabs button').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.tab; showSrc(); }));
+$('#gensel').addEventListener('change', async e => {
+  const kind = e.target.value; e.target.value = '';
+  if (!kind) return;
+  let text;
+  if (kind === 'versynth') { text = versynthPoem(); if (!text) { toast('VERSYNTH にとっておいた詩がまだありません。'); return; } }
+  S.srcDef[S.tab] = { kind, text: text || (kind === 'text' ? (S.srcDef[S.tab].text || DEFAULT_TEXT[S.tab]) : '') };
+  saveSrcDef(); await buildSource(S.tab); showSrc(); invalidate(); regen(false);
+});
+let txtT;
+$('#txt').addEventListener('input', e => {
+  S.srcDef[S.tab].text = e.target.value; saveSrcDef();
+  clearTimeout(txtT); txtT = setTimeout(async () => { await buildSource(S.tab); showSrc(); invalidate(); regen(false); }, 300);
+});
+$('#file').addEventListener('change', e => { useImageFile(e.target.files[0]); e.target.value = ''; });
+const sv = $('#srcview');
+sv.addEventListener('dragover', e => { e.preventDefault(); sv.classList.add('drag'); });
+sv.addEventListener('dragleave', () => sv.classList.remove('drag'));
+sv.addEventListener('drop', e => { e.preventDefault(); sv.classList.remove('drag'); useImageFile(e.dataTransfer.files[0]); });
+document.addEventListener('paste', e => { const f = [...(e.clipboardData || {}).files || []].find(f => /^image\//.test(f.type)); if (f) useImageFile(f); });
+$('#swap').addEventListener('click', () => { [S.srcDef.A, S.srcDef.B] = [S.srcDef.B, S.srcDef.A]; [S.src.A, S.src.B] = [S.src.B, S.src.A]; saveSrcDef(); showSrc(); invalidate(); regen(false); });
+function invalidate() { S.bands.forEach(b => { if (!b.held) b.raw = null; }); }
+
+$('#go').addEventListener('click', () => regen(true));
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); regen(true); } });
+$('#seed').value = S.seed;
+$('#seed').addEventListener('change', e => { const v = parseInt(e.target.value, 10); if (isNaN(v)) return; S.seed = v >>> 0; store.set('pixsynth.seed', S.seed); S.bands.forEach(b => { if (!b.held) { b.seed = 0; b.raw = null; } }); regen(false); });
+$('#outTitle').addEventListener('click', newTitle);
+
+// 墨消しの帯を押すと、そのセルの墨を外す / 塗る
+$('#out').addEventListener('click', e => {
+  const cv = e.currentTarget, rc = cv.getBoundingClientRect();
+  const x = (e.clientX - rc.left) * cv.width / rc.width, y = (e.clientY - rc.top) * cv.height / rc.height;
+  const b = S.bands.slice(0, S.P.master.bands).find(b => b.osc === 'bo' && b.grid && x >= b.grid.x && y >= b.grid.y && x < b.grid.x + b.grid.cw * b.grid.cs && y < b.grid.y + b.grid.ch * b.grid.cs);
+  if (!b) return;
+  const gx = Math.floor((x - b.grid.x) / b.grid.cs), gy = Math.floor((y - b.grid.y) / b.grid.cs), i = gy * b.grid.cw + gx;
+  // いまの状態を読み取って反転する
+  const [W, H] = outSize(), n = S.P.master.bands, idx = S.bands.indexOf(b), rect = bandRect(idx, n, W, H);
+  const px = b.raw.data, cx = Math.min(rect.w - 1, gx * b.grid.cs + (b.grid.cs >> 1)), cy = Math.min(rect.h - 1, gy * b.grid.cs + (b.grid.cs >> 1)), j = (cy * rect.w + cx) * 4;
+  const isInk = px[j] === 11 && px[j + 1] === 11 && px[j + 2] === 11;
+  b.mask[i] = isInk ? 1 : -1;
+  b.raw = renderBand(b, rect, W, H);
+  composite();
+});
+
+$('#png').addEventListener('click', () => {
+  $('#out').toBlob(bl => { const a = el('a'); a.href = URL.createObjectURL(bl); a.download = `pixsynth-${String(S.gen).padStart(4, '0')}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+});
+$('#copy').addEventListener('click', () => {
+  $('#out').toBlob(async bl => {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': bl })]); toast('画像をコピーしました。'); }
+    catch (e) { toast('このブラウザではコピーできません。PNG で保存してください。'); }
+  });
+});
+
+/* ---------- メモリー ---------- */
+function thumb() { const cv = $('#out'), s = 360 / Math.max(cv.width, cv.height), c = canvas(Math.round(cv.width * s), Math.round(cv.height * s)); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .82); }
+$('#store').addEventListener('click', () => {
+  const full = $('#out').toDataURL('image/jpeg', .9);
+  const item = { title: S.title, at: Date.now(), thumb: thumb(), full, P: S.P, seed: S.seed, patch: PATCHES[S.patch] && PATCHES[S.patch].name };
+  S.mem.unshift(item);
+  while (S.mem.length && !store.set('pixsynth.mem', S.mem)) {
+    if (S.mem.some(m => m.full)) { const last = [...S.mem].reverse().find(m => m.full); delete last.full; }
+    else S.mem.pop();
+  }
+  renderMem(); toast('とっておきました。');
+});
+function renderMem() {
+  const box = $('#mem'); box.innerHTML = ''; $('#memCount').textContent = S.mem.length;
+  if (!S.mem.length) { const p = el('p', 'desc'); p.textContent = 'まだありません。'; box.append(p); return; }
+  S.mem.forEach((m, i) => {
+    const f = el('figure'), img = el('img'); img.src = m.thumb; img.alt = m.title; img.title = '押すと設定を呼び戻す';
+    img.onclick = () => { S.P = merge(DEFAULT, m.P); saveP(); syncAll(); S.seed = m.seed; $('#seed').value = S.seed; S.bands = []; S.title = m.title; $('#outTitle').textContent = m.title; regen(false); toast('設定と種を呼び戻しました(素材はいまのもの)。'); };
+    const cap = el('figcaption'); cap.textContent = m.title;
+    const foot = el('div', 'foot');
+    const dl = el('button', 'linkbtn'); dl.type = 'button'; dl.textContent = 'save';
+    dl.onclick = () => { const a = el('a'); a.href = m.full || m.thumb; a.download = `pixsynth-${m.title}.jpg`; a.click(); };
+    const rm = el('button', 'linkbtn'); rm.type = 'button'; rm.textContent = 'del';
+    rm.onclick = () => { S.mem.splice(i, 1); store.set('pixsynth.mem', S.mem); renderMem(); };
+    const dt = el('span'); dt.textContent = new Date(m.at).toLocaleDateString('ja-JP');
+    foot.append(dt, dl, rm); f.append(img, cap, foot); box.append(f);
+  });
+}
+
+/* ---------- 起動 ---------- */
+(async () => {
+  await buildSource('A'); await buildSource('B');
+  S.title = store.get('pixsynth.title', ''); if (!S.title) newTitle(); else $('#outTitle').textContent = S.title;
+  showSrc(); renderMem(); regen(false);
+})();
+</script>
+</body>
+</html>
